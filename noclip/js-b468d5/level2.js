@@ -103,7 +103,7 @@ export class Level2 extends Level0 {
   }
   objective0() { return this.g.objective; }
   *pa(id, rate = 1) { const g = this.g, A = g.audio, p = g.player; A.play('chime', { vol: .5, send: .9, rate }); yield 1.7; yield g.say(id, { vol: 1, bus: 'sfx', send: .9, rate }) + .8; }
-  *story2() { const g = this.g; if (this.stage === 0) { yield 5; yield* this.pa('p0'); if (this.stage === 0) this.adv2(1); } this.diver.on = true; }
+  *story2() { const g = this.g; if (this.stage === 0) { yield 5; yield* this.pa('p0'); if (this.stage === 0) this.adv2(1); for (let t = 0; t < 14 && !this.turned; t += .5) yield .5; } this.diver.on = true; } // erst Durchsage und Aufgabe, dann etwas Ruhe, dann das Wesen
   adv2(n) { if (this.stage >= n) return; this.stage = n; this.obj(); this.g.checkpoint(); this.g.hint(this.g.objective, 6); }
   shut(X, quiet) { if (!X || X.done) return; X.done = true; X.k = 1; X.l.c = [.1, 1, .25]; this.turned++; this.wyT = [WATER_Y, -.52, -.90, -POOL_D - .03][this.turned]; if (!quiet) this.g.run(this.closed(X)); else if (this.turned >= 3) { this.dn.open = 1; this.openGrate(1); } }
   *closed(X) {
@@ -114,7 +114,7 @@ export class Level2 extends Level0 {
   *leave2() { const g = this.g, w = this.w, p = g.player, A = g.audio, D = this.dn; g.god = true; g.state = 'cut'; this.diver.on = false; A.at('clang0', D.x, -1.3, D.z, { vol: 1 }); let t = 0; const T0 = { x: p.x, z: p.z }; g.camOv = (c, dt) => { t += dt; const a = sm(clamp(t / .9, 0, 1)), b = clamp((t - .8) / 1.3, 0, 1); const X = w.near(D.x, c.position.x), Z = w.near(D.z, c.position.z); c.position.x += (X - c.position.x) * a; c.position.z += (Z - c.position.z) * a; c.position.y += (-POOL_D - .3 - c.position.y) * b * b; c.rotation.x = c.rotation.x * (1 - a) - 1.35 * a * (1 - b * .5); g.fade = 1 - sm(clamp((t - 1.3) / .8, 0, 1)); }; yield 1.2; A.play('whoosh', { vol: .7, rate: .8 }); yield .9; A.play('fallen', { vol: .8 }); g.blackV = 1; g.save.pool = true; g.store(); yield 1.4; g.camOv = null; g.god = false; A.stopAll(1); yield .4; g.nextLevel(3); }
   respawn(first) {
     const g = this.g, w = this.w, p = g.player; this.turn = null; this.diver.reset(); const last = this.vl.filter((v) => v.done).pop(); let c = last && this.stage < 2 ? last : w.feat.start; if (this.stage >= 2) { const f = w.rooms.filter((q) => q !== w.feat.main).sort((a, b) => Math.abs(w.dist(a.x, a.z, this.dn.x, this.dn.z) - 24) - Math.abs(w.dist(b.x, b.z, this.dn.x, this.dn.z) - 24)); c = f[0]; } const q = this.dryNear(c.x, c.z); p.reset(q.x, q.z, Math.random() * 6.28); p.floorY = 0; p.sanity = Math.max(60, p.sanity); p.bat = Math.max(35, p.bat); this.obj(); g.flow(this.again2()); }
-  *again2() { yield 4; this.g.hint(this.g.objective, 4); this.diver.on = true; if (this.stage === 0) yield* this.story2(); if (this.stage >= 2) { yield 5; this.diver.strand(); } }
+  *again2() { yield 4; this.g.hint(this.g.objective, 4); if (this.stage === 0) yield* this.story2(); this.diver.on = true; if (this.stage >= 2) { yield 5; this.diver.strand(); } }
   saveState() { return { v: this.vl.filter((v) => v.done).map((v) => v.n) }; }
   *deathSeq(kind) { yield* this.diver.death(kind); }
   why(kind) { return kind === 'diver' ? (this.stage >= 2 ? 'land' : this.diver.fr >= 3 ? 'griff' : null) : null; }
