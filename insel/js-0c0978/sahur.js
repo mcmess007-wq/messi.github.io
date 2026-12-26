@@ -65,7 +65,7 @@ export class Sahur {
   // ---------- Zustände
   z_wander(dt, d) {
     const T = this.T, g = this.g; if (!this.wz) { let b = null, bs = 1e9; const nah = this.D.nah; for (let i = 0; i < 14; i++) { const a = Math.random() * TAU, r = nah[0] + Math.random() * (nah[1] - nah[0]), x = this.p.x + Math.cos(a) * r, z = this.p.z + Math.sin(a) * r; if (!this.w.nav.free(x, z) || this.w.ter.h(x, z) < .6) continue; const s = hyp(x - this.x, z - this.z) + Math.random() * 40 + (g.feuerNah(x, z, 14) ? 80 : 0); if (s < bs) { bs = s; b = [x, z]; } } this.wz = b || [this.x + 1, this.z + 1]; this.wT = 0; }
-    this.wT += dt; T.mood(this.moodW || 'ruhig'); T.pose(this.v > .4 ? 'schulter' : 'steh'); const fern = d > this.D.nah[1] + 30; const da = this.lauf(dt, this.wz[0], this.wz[1], fern ? 4.4 : 1.9); if (da || this.wT > 45) { this.wz = null; this.geh('steht', { sT: 3 + Math.random() * 4 }); } this.merke(dt, d);
+    this.wT += dt; T.mood(this.moodW || 'ruhig'); T.pose(this.v > .4 ? 'schulter' : 'steh'); const fern = d > this.D.nah[1] + 30; const da = this.lauf(dt, this.wz[0], this.wz[1], fern ? 4.7 : 2.1); if (da || this.wT > 45) { this.wz = null; this.geh('steht', { sT: 3 + Math.random() * 4 }); } this.merke(dt, d);
     // Tarnen: vor dir am Weg als Baumstamm stehen
     this.tarnT = (this.tarnT ?? 25) - dt; if (this.tarnT < 0 && d > 18 && d < 55 && !this.imBlick() && g.diffId !== 'explore' && g.rufAn) { this.tarnT = 60 + Math.random() * 50; if (Math.random() < .75) this.tarne(); }
   }
