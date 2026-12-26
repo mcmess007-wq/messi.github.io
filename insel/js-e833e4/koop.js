@@ -104,6 +104,8 @@ export class Koop {
   t_wurf({ p, v, k }) { this.g.dinge.fliegt(vek(p), vek(v), String(k), true); }
   t_knall([x, y, z]) { const g = this.g; g.audio.at('schuss0', zahl(x), zahl(y), zahl(z), { vol: 1.2, ref: 14, max: 300, send: .8 }); g.w.flash(x, y, z, [1, .72, .38], 24 * g.set.flash, 14, .09); g.w.fx.blitz(x, y, z, .5); }
   t_ko(art, v) { const f = this.F.get(v); if (!f) return; this.sagAn(t({ hai: 'mp_kohai', homerun: 'mp_ko1', klo: 'mp_ko2', moewen: 'mp_ko3' }[art] || 'mp_ko', this.name(v)), 5); if (['homerun', 'klo', 'moewen'].includes(art)) f.sterbe(art); this.g.audio.at('bonk', f.x, f.y + 1.2, f.z, { vol: 1, ref: 8, max: 160 }); }
+  // Den Klo-Song hört die ganze Insel, aus Richtung Klo
+  t_lied(p) { if (Array.isArray(p)) this.g.sag('sk0', { x: zahl(p[0]), y: zahl(p[1]), z: zahl(p[2]), laut: 1.15, ref: 60, max: 900, jetzt: 1 }); }
   t_ruf_(d, v) { const f = this.F.get(v); if (f) { f.ruft = 5; this.g.audio.at('pfiff', f.x, f.y + 1.6, f.z, { vol: 1.2, ref: 12, max: 260, send: .6 }); } }
   // Pfeifen: die anderen sehen kurz deinen Namen
   rufen() { const g = this.g; if (!this.an || this.wT > g.rt) return; this.wT = g.rt + 1.6; g.audio.play('pfiff', { vol: .5 }); this.sende('ruf_', 0); g.sahur.horch(g.player.x, g.player.z, 26); }
