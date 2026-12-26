@@ -15,6 +15,8 @@ import { Models } from './models.js';
 import { Tapes } from './tapes.js';
 import { smileMesh } from './smiler.js';
 import { Koop } from './koop.js';
+import { schleif } from './schleif.js';
+import { anzugLaden } from './anzug.js';
 import { sauber } from './netz.js';
 const V = THREE.Vector3, clamp = (a, b, c) => Math.max(b, Math.min(c, a)), sm = (t) => t * t * (3 - 2 * t);
 export const DIFF = {
@@ -233,15 +235,16 @@ export class Game {
   kill(kind) {
     if (this.state !== 'play' || this.god) return; const p = this.player, n = this.level.lightNear?.(p.x, p.z) ?? this.hunter.lightAt(p.x, p.z);
     this.why = kind === 'locker' ? (p.hidden?.seen ? 'gesehen' : 'atem') : kind !== 'bacteria' ? this.level.why?.(kind) || kind : this.level.fl ? 'tunnel' : this.level.id === 0 && this.level.stage === 4 ? 'aufzug' : p.tired > 0 || p.stam < 12 ? 'luft' : p.flash && n < .3 ? 'licht' : 'jagd';
-    if (p.back > .3) { p.yaw = p.sy = this.gfx.camera.rotation.y; } p.back = 0; if (this.call) this.hang(false); this.closeKeypad(); this.camOv = null; if (this.kpD) this.kpD.visible = false; this.state = 'dead'; this.save.stats.deaths++; this.store(); this.stopMusic(.15); this.ui.lungs(false); this.ui.prompt(null); this.ui.hint('', 0); this.mp.sende('tot', 0); this.run(this.deathSeq(kind)); }
+    if (p.back > .3) { p.yaw = p.sy = this.gfx.camera.rotation.y; } p.back = 0; if (this.call) this.hang(false); this.closeKeypad(); this.camOv = null; if (this.kpD) this.kpD.visible = false; this.state = 'dead'; this.save.stats.deaths++; this.store(); this.stopMusic(.15); this.ui.lungs(false); this.ui.prompt(null); this.ui.hint('', 0); this.zerrt = kind === 'bacteria' && !this.level.last && (this.immerZerren || Math.random() < .2); this.mp.sende('tot', this.zerrt ? 1 : 0); this.run(this.deathSeq(kind)); }
   *deathSeq(kind) {
-    const g = this, p = this.player, h = this.hunter, w = this.world, A = this.audio; p.tether = null; if (kind === 'bacteria' || kind === 'locker') {
+    const g = this, p = this.player, h = this.hunter, w = this.world, A = this.audio; p.tether = null; if (this.zerrt) yield* schleif(this);
+    else if (kind === 'bacteria' || kind === 'locker') {
       let dx = w.d(p.x, h.x), dz = w.d(p.z, h.z), l = Math.hypot(dx, dz); if (kind === 'locker') { dx = p.hidden.L.nx; dz = p.hidden.L.nz; l = 1; } if (l < .1) { dx = -Math.sin(p.yaw); dz = -Math.cos(p.yaw); l = 1; } dx /= l; dz /= l; h.set('kill'); h.active = true; const R = kind === 'locker' ? 1.46 : 1.42; h.x = w.wrap(p.x + dx * R); h.z = w.wrap(p.z + dz * R); h.yaw = Math.atan2(-dx, -dz); h.body.first = true; h.killOpt = { mouth: 1, lean: .86, twitch: 2.2, reachAmt: .0, h: 1 };
       const ty = Math.atan2(-dx, -dz), y0 = p.yaw; let d = ty - y0; d -= Math.PI * 2 * Math.round(d / (Math.PI * 2)); A.play('kill', { vol: .95 }); A.play(A.pick('scream', 3), { vol: .85, rate: 1.05 }); A.play('sting0', { vol: .55 }); this.flashW = .35 * this.set.flash; p.shake = 2.2; this.glitch = .5; let t = 0; const cam = this.gfx.camera, hp = new V();
       this.camOv = (c, dt) => { t += dt; const e = sm(clamp(t / .16, 0, 1)); p.yaw = y0 + d * e; if (h.body.headPos) hp.lerp(h.body.headPos, t < .05 ? 1 : .4); else hp.set(p.x + dx, 1.9, p.z + dz); const grab = sm(clamp((t - .55) / .55, 0, 1)); const bx = c.position.x, by = c.position.y, bz = c.position.z; const vx = hp.x - bx, vy = hp.y - by, vz = hp.z - bz; const pit = Math.atan2(vy, Math.hypot(vx, vz)); c.rotation.set(pit * e + (Math.random() - .5) * .05, y0 + d * e + (Math.random() - .5) * .05, Math.sin(t * 23) * .10 * e + grab * .25, 'YXZ'); c.position.set(bx + vx * .52 * grab, by + vy * .55 * grab, bz + vz * .52 * grab); h.killOpt.reachAmt = Math.min(1, t * 5); h.killOpt.reach = new V(bx - dx * .05, by - .28 + grab * .1, bz - dz * .05); };
       yield .62; A.play(A.pick('crack', 6), { vol: 1.2 }); p.shake = 2; yield .28; A.play(A.pick('crack', 6), { vol: 1.3, rate: .8 }); this.glitch = 1; yield .22;
     } else if (this.level.deathSeq) yield* this.level.deathSeq(kind);
-    this.glitch = 1; this.blackV = 1; A.stopAll(.08); A.play('static', { vol: .5 })?.stop(.7); yield .75; this.camOv = null; const mp = this.mp, koop = mp.an && mp.hilfe(); if (mp.an && !mp.lokal && mp.mein) { if (!mp.weitergeben(true)) h.reset(); } else if (!mp.an || mp.mein) h.reset(); p.hidden = null; for (const L of this.ents.lockers) { L.tgt = 0; } this.hiding = false; this.glitch = 0; this.slow = 1;
+    this.glitch = 1; this.blackV = 1; A.stopAll(.08); A.play('static', { vol: .5 })?.stop(.7); yield .75; this.camOv = null; this.schleifAus?.(); h.killOpt = null; const mp = this.mp, koop = mp.an && mp.hilfe(); if (mp.an && !mp.lokal && mp.mein) { if (!mp.weitergeben(true)) h.reset(); } else if (!mp.an || mp.mein) h.reset(); p.hidden = null; for (const L of this.ents.lockers) { L.tgt = 0; } this.hiding = false; this.glitch = 0; this.slow = 1;
     if (this.level.lastKill?.()) return;
     if (mp.an) { yield* this.koopTod(koop); return; }
     if (this.diff.perma) { yield .5; this.save.run = null; this.store(); this.finish(txt('Das Band ist voll'), [txt('Du hast {0} durchgehalten. {1} von 4 Zahlen, {2} Zettel.', this.fmt(this.playT), this.digits.length, this.inv.notes.length), txt('Im Modus Albtraum gibt es keinen zweiten Versuch.')]); return; }

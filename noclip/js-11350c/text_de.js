@@ -31,7 +31,7 @@ export const HINTS = {
   run: ['Shift  Rennen (laut)      C  Ducken (leise)', 'Daumen weit rausziehen: rennen (laut)\nDUCK: ducken (leise)'], light: ['F  Taschenlampe      Rechte Maustaste  Zoom', 'LICHT: Taschenlampe\nZOOM: gedrückt halten'],
   hide: ['Im Spind: Leertaste gedrückt halten, um die Luft anzuhalten.', 'Im Spind: LUFT gedrückt halten, um die Luft anzuhalten.'], throw: ['G  Flasche werfen. Der Lärm lockt es weg.', 'WURF  Flasche werfen. Der Lärm lockt es weg.'],
 };
-export const CREDITS = 'Ein Fanprojekt zur Internet-Legende „The Backrooms“. Sounds: freesound.org, alle CC0 (gemeinfrei). Möbel: Poly Haven (CC0). 3D-Technik: three.js (MIT). Schriften: VT323, Archivo Narrow, Courier Prime, Covered By Your Grace (OFL). Stimmen: mit Qwen3-TTS erzeugt (Apache 2.0). Alles andere wurde für dieses Spiel gebaut.';
+export const CREDITS = 'Ein Fanprojekt zur Internet-Legende „The Backrooms“. Sounds: freesound.org, alle CC0 (gemeinfrei). Möbel: Poly Haven (CC0). Schutzanzüge: „Backrooms Hazmat“ von ChickenJoshWhat, sketchfab.com (CC BY 4.0), angepasst. 3D-Technik: three.js (MIT). Schriften: VT323, Archivo Narrow, Courier Prime, Covered By Your Grace (OFL). Stimmen: mit Qwen3-TTS erzeugt (Apache 2.0). Alles andere wurde für dieses Spiel gebaut.';
 export const ENDS = { ruf: 'Der Anrufer', still: 'Es hat nie geklingelt', falsch: 'Falsch verbunden' };
 export const HOW = { ruf: 'Einer ruft zuhause an.', still: 'Einer bringt alle sechs Kassetten zurück.', falsch: 'Einer versteckt sich und sieht zu.' };
 // Steuerung: Taste, Wirkung

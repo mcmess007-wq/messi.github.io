@@ -31,7 +31,7 @@ export const HINTS = {
   run: ['Shift  Run (loud)      C  Crouch (quiet)', 'Push your thumb all the way out: run (loud)\nCROUCH: crouch (quiet)'], light: ['F  Flashlight      Right mouse button  Zoom', 'LIGHT: flashlight\nZOOM: press and hold'],
   hide: ['In the locker: hold the space bar to hold your breath.', 'In the locker: hold down BREATH to hold your breath.'], throw: ['G  Throw a bottle. The noise lures it away.', 'THROW  Throw a bottle. The noise lures it away.'],
 };
-export const CREDITS = 'A fan project about the internet legend “The Backrooms”. Sounds: freesound.org, all CC0 (public domain). Furniture: Poly Haven (CC0). 3D engine: three.js (MIT). Fonts: VT323, Archivo Narrow, Courier Prime, Covered By Your Grace (OFL). Voices: generated with Qwen3-TTS (Apache 2.0). Everything else was made for this game.';
+export const CREDITS = 'A fan project about the internet legend “The Backrooms”. Sounds: freesound.org, all CC0 (public domain). Furniture: Poly Haven (CC0). Hazmat suits: “Backrooms Hazmat” by ChickenJoshWhat, sketchfab.com (CC BY 4.0), modified. 3D engine: three.js (MIT). Fonts: VT323, Archivo Narrow, Courier Prime, Covered By Your Grace (OFL). Voices: generated with Qwen3-TTS (Apache 2.0). Everything else was made for this game.';
 export const ENDS = { ruf: 'The Caller', still: 'It Never Rang', falsch: 'Wrong Number' };
 export const HOW = { ruf: 'Somebody calls home.', still: 'Somebody brings back all six tapes.', falsch: 'Somebody hides and watches.' };
 export const KEYS = [
