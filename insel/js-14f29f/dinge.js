@@ -11,6 +11,8 @@ export const BRENNT = 100, SPERRE = 50, MAG = 4;
 // Was man braucht: Art der Fundstelle und Orte, an denen es nie liegt. Bootshaus und Absturzstelle wären geschenkt, die kleine Insel gemein,
 // und der schwere Motor soll nicht vom Leuchtturm quer über die ganze Insel geschleppt werden
 const TEILE = { tape: ['klein', ['boot', 'insel']], motor: ['mittel', ['boot', 'insel', 'crash', 'leucht', 'kreuz']], kanister: ['mittel', ['boot', 'insel', 'crash', 'kreuz']], schluessel: ['schluessel', ['huette', 'insel']] };
+// Gibt es nur einmal, gehört dem, der es trägt. Wer umgehauen wird, verliert es an Ort und Stelle (der Motor hat seine eigene Ablage)
+export const TRAGBAR = ['tape', 'kanister', 'schluessel', 'flinte', 'schachtel'];
 export class Dinge {
   constructor(g) { this.g = g; const w = this.w = g.w; this.fund = []; this.fl = []; this.glT = 0; this.tueren = []; this.schein = []; this.ladeT = 0; this.schussT = 0; this.sel = 'leer'; this.halt = 0; this.bauen(); }
   // ---------- Feste Extras: Schranktür, Leuchtfeuer
@@ -20,7 +22,7 @@ export class Dinge {
     { // Lichtkegel des Leuchtturms
       const G = new THREE.BufferGeometry(), P = [], U = [], I = []; for (const s of [0, 1]) for (let k = 0; k < 3; k++) { const b = P.length / 3, a = k / 3 * Math.PI, c = Math.cos(a), q = Math.sin(a), z = s ? -1 : 1; P.push(0, -.25 * c, .25 * q, 0, .25 * c, -.25 * q, z * 120, 9 * c, -9 * q, z * 120, -9 * c, 9 * q); U.push(0, -1, 0, 1, 1, 1, 1, -1); I.push(b, b + 1, b + 2, b, b + 2, b + 3); } G.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); G.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); G.setIndex(I); this.kegel = new THREE.Mesh(G, this.g.gfx.mat({ blend: 'add', side: THREE.DoubleSide, u: { uK: { value: 0 } }, v: 'out vec2 vU; out vec3 vP; void main(){ vec4 w = modelMatrix*vec4(position, 1.); vP = w.xyz; vU = uv; proj(vP); }', f: 'in vec2 vU; in vec3 vP; uniform float uK; void main(){ float a = pow(max(1.-abs(vU.y), 0.), 1.6)*pow(1.-vU.x, 1.7)*(.75 + .25*texture(uNoise, vP.xz*.03 + uTime*.02).r); oC = vec4(vec3(1., .86, .58)*a*uK, 0.); }' })); this.kegel.position.set(...m.lampe); this.kegel.frustumCulled = false; this.kegel.renderOrder = 33; this.kegel.visible = false; S.add(this.kegel); this.kL = { x: m.lampe[0], y: m.lampe[1], z: m.lampe[2], c: [1, .84, .55], r: 26, p: 0, on: 0, fl: 0 }; w.lamps.push(this.kL); }
     // zusätzliche Aktionen
-    const mk = (id, x, y, z, r, o = {}) => O.acts.push({ id, x, y, z, a: 0, r, ...o }); mk('fass', 95.54, 21.9, -86.38, 2.0); { const L = m.turmLuke, H = m.turmTop[1], q = (d, r) => { const a = L.a - d + 2.2; return [m.turmTop[0] + Math.cos(a) * r, m.turmTop[2] + Math.sin(a) * r]; }; this.luke = { H, m: [m.turmTop[0], m.turmTop[2]], auf: [...q(-.62, 2.5), H], aufZ: q(-1.75, 5), ab: [...q(2.0, 1.85), H - 2.15], abZ: q(2.9, 1.7) }; mk('runter', L.p[0], L.p[1] + .1, L.p[2], 1.7); } for (const h of O.hides) if (h.art !== 'klo') mk('hide', h.x + Math.sin(h.a) * (h.av || 0), h.y + (h.ah || .5), h.z + Math.cos(h.a) * (h.av || 0), 2.1, { h }); const rad = O.props.find((p) => p.m === 'funkgeraet'); if (rad) mk('radio', rad.x, rad.y + .15, rad.z, 1.9);
+    const mk = (id, x, y, z, r, o = {}) => O.acts.push({ id, x, y, z, a: 0, r, ...o }); mk('fass', 95.54, 21.9, -86.38, 2.0); { const L = m.turmLuke, H = m.turmTop[1], q = (d, r) => { const a = L.a - d + 2.2; return [m.turmTop[0] + Math.cos(a) * r, m.turmTop[2] + Math.sin(a) * r]; }; this.luke = { H, m: [m.turmTop[0], m.turmTop[2]], auf: [...q(-.62, 2.5), H], aufZ: q(-1.75, 5), ab: [...q(2.0, 1.55), H - 2.15], abZ: q(2.9, 1.7) }; mk('runter', L.p[0], L.p[1] + .1, L.p[2], 1.7); } for (const h of O.hides) if (h.art !== 'klo') mk('hide', h.x + Math.sin(h.a) * (h.av || 0), h.y + (h.ah || .5), h.z + Math.cos(h.a) * (h.av || 0), 2.1, { h }); const rad = O.props.find((p) => p.m === 'funkgeraet'); if (rad) mk('radio', rad.x, rad.y + .15, rad.z, 1.9);
     this.kits = {};
   }
   // Modell zu einem Fundstück
@@ -46,8 +48,8 @@ export class Dinge {
   }
   orteVon(seed) { return this.wohin(new RNG(seed)); }
   neu(seed, o = {}) {
-    for (const f of this.fund) this.g.gfx.scene.remove(f.o); this.fund = []; for (const f of this.fl) this.g.gfx.scene.remove(f.o); this.fl = [];
-    this.I = { karte: 0, tape: 0, motor: 0, kanister: 0, voll: 0, schluessel: 0, flinte: 0, mag: 0, patr: 0, kokos: 0, schachtel: 0, mini: 0 }; this.Z = { loch: 0, motor: 0, tank: 0, schrank: 0, gen: 0, graben: 0, truhe: 0, wecker: 0, weg: [], mWo: null, sicht: [], licht: [] }; this.feuer = this.w.O.fires.map(() => 0); this.kalt = this.w.O.drums.map(() => 0); this.sel = 'leer'; this.genZ = 0; this.ladeT = 0;
+    if (this.g.mp) { this.g.mp.hat = {}; this.g.mp.hatVoll = 0; } for (const f of this.fund) this.g.gfx.scene.remove(f.o); this.fund = []; for (const f of this.fl) this.g.gfx.scene.remove(f.o); this.fl = [];
+    this.I = { karte: 0, tape: 0, motor: 0, kanister: 0, voll: 0, schluessel: 0, flinte: 0, mag: 0, patr: 0, kokos: 0, schachtel: 0, mini: 0 }; this.Z = { loch: 0, motor: 0, tank: 0, schrank: 0, gen: 0, graben: 0, truhe: 0, wecker: 0, weg: [], mWo: null, los: {}, sicht: [], licht: [] }; this.feuer = this.w.O.fires.map(() => 0); this.kalt = this.w.O.drums.map(() => 0); this.sel = 'leer'; this.genZ = 0; this.ladeT = 0;
     const r = this.r = new RNG(seed), S = this.w.O.spots, P = [], W = this.wo = this.wohin(r), pool = {}; for (const k in S) pool[k] = r.sh([...S[k]]);
     const leer = (s) => !P.some((p) => hyp(p.x - s.x, p.z - s.z) < .55 && Math.abs(p.y - s.y) < 1), nimm = (k, f = () => 1) => { const L = pool[k]; let i = L.findIndex((s) => leer(s) && f(s)); if (i < 0) i = L.findIndex(leer); return i < 0 ? null : L.splice(i, 1)[0]; }, add = (art, s, x = {}) => { if (s) P.push({ id: art + P.length, art, x: s.x, y: s.y, z: s.z, a: s.a + r.r(-.4, .4), ort: s.ort, ...x }); return s; };
     for (const a in TEILE) add(a, nimm(TEILE[a][0], (s) => s.ort === W[a] && s.y < 34)); add('patronen', nimm('patronen')); add('patronen', nimm('klein', (s) => s.ort !== 'huette' && s.ort !== W.tape)); add('verband', nimm('klein')); add('verband', nimm('klein')); const alle = o.geschenk; if (alle) add('schachtel', nimm('pralinen', (s) => s.ort !== 'insel')); let n = 0; const orte = new Set(); for (const s of [...pool.klein, ...pool.mittel, ...pool.pralinen]) { if (n >= 8) break; if (!leer(s) || orte.has(s.ort) && r.f() < .7) continue; orte.add(s.ort); add('mini', s, { nr: n++ }); }
@@ -56,17 +58,29 @@ export class Dinge {
     { const f = this.w.O.mark.flinte; P.push({ id: 'flinte', art: 'flinte', x: f.p[0], y: f.p[1], z: f.p[2], a: f.a, ort: 'huette', fest: 1 }); }
     this.liste = P; for (const p of P) this.leg(p); this.w.pr.karte?.forEach((o) => { o.visible = true; }); this.boot(); this.w.truheD.rotation.x = 0; this.schrankT.ist = this.schrankT.soll = 0; this.schrankT.P.rotation.y = 0; this.schloss.visible = true; for (const L of [...this.w.O.fires.map((f) => f.li), ...(this.w.O.mark.wegfackeln || []), this.w.O.mark.genlicht]) this.w.lit(L, 0); this.kegel.visible = false; this.kL.on = 0; this.kL.p = 0;
   }
-  leg(p) { const o = this.mache(p.art); o.position.set(p.x, p.y + .01, p.z); o.rotation.y = p.a; if (p.art === 'flinte') { o.rotation.set(0, p.a, 0, 'YXZ'); o.children[0].rotation.set(0, 0, Math.PI / 2 - .10); } this.g.gfx.scene.add(o); this.fund.push({ ...p, o, t: Math.random() * 9 }); }
+  leg(p) { const o = this.mache(p.art); o.position.set(p.x, p.y + .01, p.z); o.rotation.y = p.a; if (p.art === 'flinte') { o.rotation.set(0, p.a, 0, 'YXZ'); o.children[0].rotation.set(0, 0, Math.PI / 2 - .10); if (p.lose) { o.children[0].rotation.set(Math.PI / 2, 0, 0); o.position.y += .03; } } this.g.gfx.scene.add(o); this.fund.push({ ...p, o, t: Math.random() * 9 }); }
   weg(f) { this.g.gfx.scene.remove(f.o); const i = this.fund.indexOf(f); if (i >= 0) this.fund.splice(i, 1); }
+  // ---------- Verlieren: Was man bei sich hat, bleibt liegen, wo man umgehauen wurde
+  // n freie Plätze dicht um eine Stelle. Im tiefen Wasser: am nächsten Ufer
+  plaetze(x, y, z, n) {
+    const w = this.w, N = w.nav, C = w.col; if (!(C.ground(x, z, y + .3, .5) > -.35)) { const q = N.near(x, z, 120); if (q >= 0) [x, z] = N.pos(q); else ({ x, z } = this.g.cp); y = C.ground(x, z, 99, 0); } const P = []; for (let i = 0; i < 24 && P.length < n; i++) { const a = i * 2.4, r = n < 2 ? 0 : .5 + i * .03, X = x + Math.sin(a) * r, Z = z + Math.cos(a) * r, Y = C.ground(X, Z, y + .3, .5); if (Math.abs(Y - y) < .5 && Y > -.3 && (!r || C.ray(x, y + .5, z, X, y + .5, Z, { ter: 0 }) >= .999)) P.push([X, Y, Z]); } while (P.length < n) P.push([x, C.ground(x, z, y + .3, .5), z]); return P.map((p) => p.map((v) => Math.round(v * 100) / 100));
+  }
+  verlier() {
+    const g = this.g, I = this.I, p = g.player, L = TRAGBAR.filter((a) => I[a]), m = I.motor; if (m) this.legMotor(1); if (g.diffId === 'explore' || !L.length) return m ? ['motor'] : []; const P = this.plaetze(p.x, p.y, p.z, L.length), F = L.map((a, i) => [a, ...P[i], a === 'kanister' ? I.voll : a === 'flinte' ? [I.mag, I.patr] : 0]);
+    for (const a of L) I[a] = 0; I.voll = 0; if (L.includes('flinte')) I.mag = I.patr = 0; this.sel = 'leer'; this.ladeT = 0; this.fallen(F); g.mp.sende('fall', F); return m ? [...L, 'motor'] : L;
+  }
+  fallen(F) { for (const [art, x, y, z, ex] of F) { this.Z.los[art] = [x, y, z, ex]; for (const f of this.fund.filter((q) => q.id === 'los' + art)) this.weg(f); this.leg({ id: 'los' + art, art, x, y, z, a: Math.random() * TAU, lose: 1, ex }); } }
+  // Wo es ungefähr liegt, als Ortsname
+  ortBei(x, z) { const W = this.w.O.W; let b = '', bd = 45; for (const k in W) { const d = hyp(W[k][0] - x, W[k][1] - z); if (d < bd) { bd = d; b = k; } } return b; }
   // Zustand sichern und laden
   stand() { return { I: { ...this.I }, Z: JSON.parse(JSON.stringify(this.Z)), kalt: this.kalt.map(Math.round), gez: this.sel }; }
-  lade(s) { this.I = { ...this.I, ...s.I }; this.Z = { ...this.Z, ...s.Z }; for (const f of [...this.fund]) if (this.Z.weg.includes(f.id)) this.weg(f); if (this.Z.mWo) this.motorHin(...this.Z.mWo); if (this.Z.schrank) { this.schrankT.ist = this.schrankT.soll = -1.9; this.schloss.visible = false; } if (this.Z.truhe) this.w.truheD.rotation.x = -1.8; if (this.Z.gen) this.strom(1); this.boot(); this.sel = 'leer'; if (this.I.motor) this.g.player.schwer = true; if (this.I.karte) this.w.pr.karte?.forEach((o) => { o.visible = false; }); }
+  lade(s) { this.I = { ...this.I, ...s.I }; this.Z = { ...this.Z, ...s.Z }; for (const f of [...this.fund]) if (this.Z.weg.includes(f.id)) this.weg(f); if (this.Z.mWo) this.motorHin(...this.Z.mWo); this.fallen(TRAGBAR.filter((a) => this.Z.los?.[a]).map((a) => [a, ...this.Z.los[a]])); if (this.Z.schrank) { this.schrankT.ist = this.schrankT.soll = -1.9; this.schloss.visible = false; } if (this.Z.truhe) this.w.truheD.rotation.x = -1.8; if (this.Z.gen) this.strom(1); this.boot(); this.sel = 'leer'; if (this.I.motor) this.g.player.schwer = true; if (this.I.karte) this.w.pr.karte?.forEach((o) => { o.visible = false; }); }
   boot() { const Z = this.Z, w = this.w; w.loch.visible = !Z.loch; w.flick.visible = !!Z.loch; w.bMotor.visible = !!Z.motor; w.bKan.visible = !!Z.tank; }
   fehlt() { const Z = this.Z, L = []; if (!Z.loch) L.push('tape'); if (!Z.motor) L.push('motor'); if (!Z.tank) L.push('kanister'); return L; }
   // Das nächste Teil, das noch fehlt und noch nicht auf der Karte steht. Zuerst das, wonach man gerade sucht
   gesucht() {
-    const { I, Z } = this, g = this.g, p = g.player, G = g.gesagt; let b = null, bs = 1e9; const w = (art, an, plus) => { if (an) for (const f of this.fund) if (f.art === art && !Z.sicht.includes(f.id)) { const s = hyp(f.x - p.x, f.z - p.z) + plus; if (s < bs) { bs = s; b = f; } } };
-    const boot = G.b1 || Z.loch || Z.motor || Z.tank || I.tape || I.motor || I.kanister ? 0 : 60, waffe = G.f_g1 ? 0 : 60; w('tape', !Z.loch && !I.tape, boot); w('motor', !Z.motor && !I.motor && !Z.mWo && !g.mp.motor, boot); w('kanister', !Z.tank && !I.kanister, boot); w('schluessel', !Z.schrank && !I.schluessel && !I.flinte, waffe); return b;
+    const { I, Z } = this, g = this.g, p = g.player, G = g.gesagt; let b = null, bs = 1e9; const w = (art, an, plus) => { if (an) for (const f of this.fund) if (f.art === art && !f.lose && !Z.sicht.includes(f.id)) { const s = hyp(f.x - p.x, f.z - p.z) + plus; if (s < bs) { bs = s; b = f; } } };
+    const boot = G.b1 || Z.loch || Z.motor || Z.tank || I.tape || I.motor || I.kanister ? 0 : 60, waffe = G.f_g1 ? 0 : 60; const H = g.mp.hat; w('tape', !Z.loch && !I.tape && !H.tape, boot); w('motor', !Z.motor && !I.motor && !Z.mWo && !g.mp.motor, boot); w('kanister', !Z.tank && !I.kanister && !H.kanister, boot); w('schluessel', !Z.schrank && !I.schluessel && !I.flinte && !H.schluessel, waffe); return b;
   }
   // ---------- Was liegt in Reichweite?
   suche() {
@@ -84,17 +98,17 @@ export class Dinge {
   }
   fundLabel(f) { const I = this.I, n = t('i_' + f.art); if (f.fest && !this.Z.schrank) return null; if (I.motor && f.art !== 'mini') return { key: f.id, no: 1, label: t('h_frei') }; if (f.art === 'kokos' && I.kokos >= 5) return null; if (f.art === 'verband' && this.g.ko_ <= 0) return { key: f.id, no: 1, label: t('h_vollleben') }; return { key: f.id, take: 1, label: t('nehmen', n), f: () => this.nimm(f) }; }
   nimm(f) {
-    const g = this.g, I = this.I, a = g.audio; this.weg(f); if (!f.lose) this.Z.weg.push(f.id); if (!['patronen', 'verband', 'flinte'].includes(f.art)) g.mp.sende('nimm', { id: f.id, art: f.art }); g.hands.play('nimm', .42); a.play('nimm', { vol: .7 });
+    const g = this.g, I = this.I, a = g.audio; this.weg(f); if (!f.lose) this.Z.weg.push(f.id); const alt = f.lose && TRAGBAR.includes(f.art); if (alt) delete this.Z.los[f.art]; if (TRAGBAR.includes(f.art)) g.mp.hat[f.art] = null; if (!['patronen', 'verband'].includes(f.art)) g.mp.sende('nimm', { id: f.id, art: f.art }); g.hands.play('nimm', .42); a.play('nimm', { vol: .7 });
     switch (f.art) {
-      case 'tape': I.tape = 1; a.play('klebe0', { vol: .8, delay: .15 }); g.funk('b5'); break;
+      case 'tape': I.tape = 1; a.play('klebe0', { vol: .8, delay: .15 }); if (!alt) g.funk('b5'); break;
       case 'motor': this.hebMotor(); break;
-      case 'kanister': I.kanister = 1; g.funk('b3'); break;
-      case 'schluessel': I.schluessel = 1; a.play('schloss1', { vol: .6 }); g.funk('g2'); break;
+      case 'kanister': I.kanister = 1; I.voll = alt && f.ex ? 1 : 0; if (!alt) g.funk('b3'); break;
+      case 'schluessel': I.schluessel = 1; a.play('schloss1', { vol: .6 }); if (!alt) g.funk('g2'); break;
       case 'patronen': I.patr += 4; a.play('lade', { vol: .7 }); g.ui.hint(t('h_patr', I.patr + I.mag), 3); break;
       case 'verband': g.ko_ = Math.max(0, g.ko_ - 1); g.ui.beulen(g.ko_, g.diff.ko, 4); g.ui.hint(t('h_leben'), 3); a.play('stoff0', { vol: .9 }); break;
       case 'kokos': I.kokos++; if (this.sel === 'leer') this.waehle('kokos'); g.ui.tipp('h_wurf'); break;
-      case 'flinte': I.flinte = 1; I.mag = 3; I.patr += 3; this.waehle('flinte'); a.play('pump', { vol: 1 }); g.funk('g3'); g.ui.tipp('h_schuss', 7); break;
-      case 'schachtel': I.schachtel = 1; a.play('glitzer', { vol: 1 }); g.funk('p1'); break;
+      case 'flinte': { const [m, q] = alt && f.ex ? f.ex : [3, 3]; I.flinte = 1; I.mag = m; I.patr += q; } this.waehle('flinte'); a.play('pump', { vol: 1 }); if (!alt) g.funk('g3'); g.ui.tipp('h_schuss', 7); break;
+      case 'schachtel': I.schachtel = 1; a.play('glitzer', { vol: 1 }); if (!alt) g.funk('p1'); break;
       case 'mini': I.mini++; a.play('glitzer', { vol: .7, rate: 1.2 }); g.audio.play('tung0', { vol: .35, rate: 2.1, delay: .1 }); g.ui.hint(I.mini >= 8 ? t('h_minialle') : t('h_mini', I.mini), 3.5); break;
     }
     g.neuesZiel(); g.merken();
@@ -175,7 +189,7 @@ export class Dinge {
     // Feuer und Trommeln
     for (let i = 0; i < this.feuer.length; i++) { if (this.feuer[i] <= 0) continue; const F = w.O.fires[i]; this.feuer[i] -= dt; const k = clamp(this.feuer[i] / 14); F.li.p = 5.5 * mix(.35, 1, k); if (F.li.src) F.li.src.s = mix(.55, 1.15, k); if (this.feuer[i] <= 0) this.loesch(i); } for (let i = 0; i < this.kalt.length; i++) if (this.kalt[i] > 0) this.kalt[i] -= dt;
     // Fundstücke: Schimmer, Glühwürmchen, Minis machen ihn nach
-    this.glT -= dt; const gl = this.glT <= 0; if (gl) this.glT = .55; for (const f of this.fund) { const d = hyp(f.x - cam.x, f.z - cam.z); f.o.visible = d < 75; if (d > 40) continue; const k = (.5 + .5 * Math.sin(T * 3 + f.t * 3)); if (f.o.fx) for (const m of f.o.fx) m.uniforms.uFx.value.y = (f.art === 'kokos' ? .10 : .30) * k * (f.fest && !Z.schrank ? .3 : 1); if (f.o.klein) this.lider(f.o.klein); if (gl && d < 26 && d > 1.2 && f.art !== 'kokos' && !f.fest && Math.random() < .6) w.fx.gluehw(f.x + (Math.random() - .5) * .5, f.y + .35 + Math.random() * .5, f.z + (Math.random() - .5) * .5, { l: 2.6, vx: 0, vz: 0, vy: .15, w: .9, s0: .07, s1: .07, ...(f.art === 'mini' ? { c: [3.4, 1.7, .5] } : f.art === 'schachtel' ? { c: [3.6, .7, 1.6] } : {}) }); }
+    this.glT -= dt; const gl = this.glT <= 0; if (gl) this.glT = .55; for (const f of this.fund) { const d = hyp(f.x - cam.x, f.z - cam.z); f.o.visible = d < 75; if (d > 40) continue; const k = (.5 + .5 * Math.sin(T * 3 + f.t * 3)); if (f.o.fx) for (const m of f.o.fx) m.uniforms.uFx.value.y = (f.art === 'kokos' ? .10 : .30) * k * (f.fest && !Z.schrank ? .3 : 1); if (f.o.klein) this.lider(f.o.klein); if (gl && d < 26 && d > 1.2 && f.art !== 'kokos' && !f.fest && Math.random() < (f.lose ? 1 : .6)) w.fx.gluehw(f.x + (Math.random() - .5) * .5, f.y + .35 + Math.random() * .5, f.z + (Math.random() - .5) * .5, { l: 2.6, vx: 0, vz: 0, vy: .15, w: .9, s0: .07, s1: .07, ...(f.art === 'mini' ? { c: [3.4, 1.7, .5] } : f.art === 'schachtel' ? { c: [3.6, .7, 1.6] } : {}) }); }
     for (const d of this.tueren) if (Math.abs(d.ist - d.soll) > .002) { d.ist += clamp(d.soll - d.ist, -dt * d.v, dt * d.v); d.P.rotation.y = d.ist; } if (this.ruck > 0) { this.ruck -= dt; this.schrankT.P.rotation.y = this.schrankT.ist - Math.abs(Math.sin(this.ruck * 40)) * .02; } if (Z.truhe && w.truheD.rotation.x > -1.8) w.truheD.rotation.x = Math.max(-1.8, w.truheD.rotation.x - dt * 2.2);
     { const nah = hyp(cam.x - w.O.mark.klo.p[0], cam.z - w.O.mark.klo.p[2]) < 30, zu = this.kloZu || g.mp.klo, so = zu ? .17 : 1.75; if (nah) w.kloP.rotation.y = damp(w.kloP.rotation.y, so, 6, dt); w.kloTuer.on = zu ? 1 : 0; if (w.kloTuer.on !== this._kt) { this._kt = w.kloTuer.on; } }
     if (Z.gen) { this.kegel.rotation.y = T * .42; const c = this.kegel.rotation.y; { const L = w.O.mark.lampe, ex = cam.x - L[0], ey = cam.y - L[1], ez = cam.z - L[2], ed = Math.hypot(ex, ey, ez) || 1, co = Math.abs(ex * Math.sin(this.kegel.rotation.y) + ez * Math.cos(this.kegel.rotation.y)) / ed; this.kegel.material.uniforms.uK.value = .34 * ss(9, 48, ed) * (1 - .82 * ss(.975, .998, co)); } const a = Math.atan2(cam.x - this.kL.x, cam.z - this.kL.z); this.strahl = Math.max(0, Math.abs(Math.cos(a - Math.PI / 2 - c)) ** 40); }
