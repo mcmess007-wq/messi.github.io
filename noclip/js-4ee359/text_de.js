@@ -64,7 +64,7 @@ export const TODE = {
   smiler: 'Zähne im Dunkeln: Licht aus, hinschauen, langsam rückwärts.', tor: 'Rücken zum Tor, Blick in die Halle. Wen du ansiehst, der bleibt stehen.', diver: 'Es spürt Wellen. Tauch, oder wirf eine Flasche ins Becken.',
   griff: 'Dreimal kommst du los, danach nicht mehr. Raus aus dem Wasser, bevor es wiederkommt.', land: 'Es kommt dir an Land hinterher. Lauf zum Abfluss, eine Flasche lenkt es ab.',
 };
-export const VERSUCH = ['Das Band spult zurück. Du nicht.', 'Du warst schon mal hier.', 'Es merkt sich, wie du läufst.', 'Was du hast, behältst du.', 'Die Stimme am Telefon hat das kommen sehen.'];
+export const VERSUCH = ['Das Band spult zurück. Du nicht.', 'Du warst schon mal hier.', 'Es merkt sich, wie du läufst.', 'Was offen war, ist jetzt zu. Was zu war, ist jetzt offen.', 'Die Stimme am Telefon hat das kommen sehen.'];
 // Sammelsticker: Name, wie man ihn bekommt
 export const STICKER = {
   atem: ['Ruhiger Atem', 'Im Spind warten, während es direkt davor steht.'],

@@ -181,13 +181,18 @@ export class Level3 extends Level0 {
   schleuse(e, w, f) {
     const q = f.schleuse.ende, n = DV[q.d], ry = q.d < 2 ? Math.PI / 2 : 0, x = w.wrap(q.x - n[0] * .1), z = w.wrap(q.z - n[1] * .1), T = this; e.add(P.steelFrame(), e.M.v, x, 0, z, ry); const D = this.dEnd = e.makeDoor({ x, z, ry, geo: P.steelDoor(), heavy: true, open: false }); D.locked = true; const l = e.light(w.wrap(q.x - n[0] * .7), 2.35, w.wrap(q.z - n[1] * .7), 2.6, [1, .16, .06]); l.k = .55; this.plate('!', q.x - n[0] * .135, 2.42, q.z - n[1] * .135, Math.atan2(-n[0], -n[1]), '#8d1f16', .34, .26);
   }
+  // Tot: Der Dampf kommt zurück, beide Ventile sind wieder auf, und es geht unten an der Leiter los
+  kostet() { return this.id === 3 && this.stage === 0 && this.gates.some((G) => G.X.k > 0); }
+  zurueck() {
+    const w = this.w; this.turn = null; this.dw = null; this.wco && (this.wco.dead = true); for (const G of this.gates) { const X = G.X, c = G.i ? [1, .62, .12] : [1, .16, .06]; X.done = false; X.k = 0; X.l.c = c; X.l.k = 1; for (const J of G.jets) J.tgt = J.k = 1; if (G.on) continue; G.on = true; w.addSolid(G.sol); for (const q of G.cells) w.block(...q); G.l.k = .8; } if (this.opened) this.nh = txt('Der Dampf ist wieder da. Beide Ventile sind offen.'); this.opened = 0; this.obj();
+  }
   respawn(first) {
     const g = this.g, w = this.w, p = g.player; this.turn = null; g.hunter.reset(); this.dw = null; this.wco && (this.wco.dead = true); for (const J of [...this.steam.L]) if (J.life !== undefined) this.steam.drop(J); const L = this;
     if (this.stage >= 1) { const R = this.R, v = DV[R.out.d]; p.reset(w.wrap(R.x - v[0] * 1.2), w.wrap(R.z - v[1] * 1.2), Math.atan2(-v[0], -v[1])); this.ph[0].state = 'idle'; g.flow((function* () { yield 3.2; if (!L.offen) g.run(L.auf()); })()); }
-    else { let n = this.S; if (this.opened) n = this.gates[this.opened - 1].B; p.reset(n.x, n.z, Math.random() * 6.28); g.flow((function* () { yield 4; g.hint(g.objective, 4); g.ents.ringPhone(L.ph[0]); })()); }
+    else { let n = this.S; if (this.opened) n = this.gates[this.opened - 1].B; p.reset(n.x, n.z, this.opened ? Math.random() * 6.28 : this.faceOut(n)); g.flow((function* () { yield 4; if (L.nh) { g.hint(L.nh, 4); L.nh = null; yield 4.2; } g.hint(g.objective, 4); g.ents.ringPhone(L.ph[0]); })()); }
     p.sanity = Math.max(60, p.sanity); p.bat = Math.max(35, p.bat); p.stam = 100; this.obj();
   }
-  saveState() { return { g: this.opened }; }
+  saveState() { return { g: this.opened, zn: this.zn }; }
   onVanish() {} tryCode() { return false; } keep() { return true; } onTake() {} arrows() {} onNoise() {}
   dispose() { this.steam?.clear(); this.g.slow = 1; this.vs?.stop(.1); }
   // ---------- eigene Schreckmomente ----------

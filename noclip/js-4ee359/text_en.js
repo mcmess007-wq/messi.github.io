@@ -62,7 +62,7 @@ export const TODE = {
   smiler: 'Teeth in the dark: light off, keep looking, back away slowly.', tor: 'Back to the gate, eyes on the hall. The one you look at stands still.', diver: 'It feels waves. Dive, or throw a bottle into the pool.',
   griff: 'You can break free three times, and then no more. Get out of the water before it comes back.', land: 'It follows you onto dry land. Run for the drain, a bottle distracts it.',
 };
-export const VERSUCH = ['The tape rewinds. You don\'t.', 'You have been here before.', 'It remembers how you run.', 'What you carry, you keep.', 'The voice on the phone saw this coming.'];
+export const VERSUCH = ['The tape rewinds. You don\'t.', 'You have been here before.', 'It remembers how you run.', 'What was open is shut now. What was shut is open.', 'The voice on the phone saw this coming.'];
 export const STICKER = {
   atem: ['Steady Breath', 'Wait in a locker while it stands right outside.'],
   post: ['Message in a Bottle', 'Lure something away with a bottle.'],

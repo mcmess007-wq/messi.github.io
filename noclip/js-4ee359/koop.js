@@ -5,8 +5,9 @@ import { Netz, neuerCode, sauber, nameOk, takt } from './netz.js';
 import { Freund } from './freund.js';
 import { txt, levelName } from './text.js';
 const V = THREE.Vector3, r2 = (v) => Math.round(v * 100) / 100, zahl = (v, d = 0) => (Number.isFinite(v) ? v : d), dreh = (a) => a - Math.PI * 2 * Math.round(a / (Math.PI * 2));
-export const VERSION = '5', WEB = 'https://mcmess007-wq.github.io/messi.github.io/noclip/';
-const RUHIG = ['roam', 'alert', 'search'], RUHIGW = ['lurk', 'hunt', 'peek', 'crawl'], MERKEN = new Set(['adv', 'nimm', 'kasten', 'hebel', 'zu', 'dampf', 'rollo', 'fenster', 'ziel', 'sort', 'frei', 'tuer']);
+export const VERSION = '6', WEB = 'https://mcmess007-wq.github.io/messi.github.io/noclip/';
+const RUHIG = ['roam', 'alert', 'search'], RUHIGW = ['lurk', 'hunt', 'peek', 'crawl'], MERKEN = new Set(['adv', 'nimm', 'kasten', 'hebel', 'zu', 'dampf', 'rollo', 'fenster', 'ziel', 'sort', 'frei', 'tuer', 'neu']), ALT = new Set(['kasten', 'hebel', 'zu', 'dampf', 'rollo', 'fenster', 'ziel']); // ALT: gilt nur bis zum nächsten 'neu' (alle tot, Level zurückgesetzt)
+const wie = (o) => JSON.stringify([o.a, o.d, zahl(o.z)]);
 
 export class Koop {
   constructor(g) {
@@ -37,14 +38,14 @@ export class Koop {
   abgleich(m, v) {
     if (!m || !this.an) return; if (Number.isFinite(m.da)) this.da.set(v, m.da); if (m.E < this.E) { this.stand(v); return; } if (m.E !== this.E) return;
     if (m.seed !== this.sd || m.lvl !== this.lv) { if (this.host) this.stand(v, 1); return; } // getrennt weitergespielt: Es gilt die Welt des Gastgebers
-    const hab = new Set(this.log.map((o) => JSON.stringify([o.a, o.d]))), tuer = new Map(); for (const o of Array.isArray(m.log) ? m.log : []) {
-      if (!o || !MERKEN.has(o.a)) continue; if (o.a === 'tuer') { if (o.d) tuer.set(o.d.i, o); continue; } if (!hab.has(JSON.stringify([o.a, o.d]))) this.nach(o, v, o.a !== 'hebel');
+    const hab = new Set(this.log.map(wie)), tuer = new Map(); for (const o of Array.isArray(m.log) ? m.log : []) {
+      if (!o || !MERKEN.has(o.a)) continue; if (o.a === 'tuer') { if (o.d) tuer.set(o.d.i, o); continue; } if (!hab.has(wie(o))) this.nach(o, v, o.a !== 'hebel' && o.a !== 'neu');
     }
-    for (const o of tuer.values()) { const e = this.g.ents?.doors?.[o.d.i]; if (o.d.o && !hab.has(JSON.stringify(['tuer', o.d])) && !(this.lief && e?.open)) this.nach(o, v, true); } // offen gewinnt, sonst tauschen beide nur
+    for (const o of tuer.values()) { const e = this.g.ents?.doors?.[o.d.i]; if (o.d.o && !hab.has(wie(o)) && !(this.lief && e?.open)) this.nach(o, v, true); } // offen gewinnt, sonst tauschen beide nur
     if (m.fl >= 1 && this.lief && this.g.level.stage < 1) { if (this.g.level.id === 3) this.tu('schleuse', 1, v); if (this.g.level.id === 999) this.tu('alarm', 2, v); }
     if (!this.lokal) this.anspruch(zahl(m.mN), m.wer, null);
   }
-  nach(o, v, still) { this.log.push({ a: o.a, d: o.d }); if (this.lief) this.tu(o.a, o.d, v, still); else this.stau.push({ a: o.a, d: o.d, E: this.E, v, still: still ? 1 : 0 }); }
+  nach(o, v, still) { this.log.push({ a: o.a, d: o.d, z: o.z }); if (this.lief) this.tu(o.a, o.d, v, still, o.z); else this.stau.push({ a: o.a, d: o.d, z: o.z, E: this.E, v, still: still ? 1 : 0 }); }
   liste() { this.g.ui.raumListe?.(); }
   sagAn(t, s = 4) { if (this.g.state === 'menu' || this.g.state === 'load') return; this.g.hint(t, s); }
   async auf(name) { return this.rein0(neuerCode(), name, true); }
@@ -74,21 +75,21 @@ export class Koop {
   }
   // Nach dem Start der Ebene: Plätze verteilen, Aufgestautes nachholen
   gestartet() {
-    const g = this.g, L = g.level, p = g.player; this.lief = true; if (L.id === 'home') return; for (const q of this.stau.splice(0)) if (q.E === this.E) this.tu(q.a, q.d, q.v, q.still);
+    const g = this.g, L = g.level, p = g.player; this.lief = true; if (L.id === 'home') return; for (const q of this.stau.splice(0)) if (q.E === this.E) this.tu(q.a, q.d, q.v, q.still, q.z);
     if (this.spaet) { this.spaet = false; const T = this; g.run((function* () { for (let i = 0; i < 40 && !T.leben.length; i++) yield .1; if (!(T.lokal && !T.halb) && T.leben.length) T.beiFreund(); })()); return; }
     const i = this.n.alle.findIndex((q) => q.ich); if (i > 0) { const w = g.world, a = i * 2.4 + 1; for (const r of [.75, .55, .4]) { const q = { x: p.x + Math.sin(a) * r, z: p.z + Math.cos(a) * r }; w.collide(q, .3, 0, 1.65); if (g.field.clear2D(p.x, p.z, w.d(p.x, q.x), w.d(p.z, q.z), .1)) { p.x = w.wrap(q.x); p.z = w.wrap(q.z); break; } } }
   }
 
   // ---------- Was jemand tut ----------
-  sende(a, d) { if (!this.an || this.fern || this.g.level?.id === 'home') return; this.n.send('w', { E: this.E, a, d }); if (MERKEN.has(a)) this.log.push({ a, d }); }
-  rein(m, v) { if (!this.an || !m || typeof m.a !== 'string' || m.E < this.E) return; if (MERKEN.has(m.a) && m.E === this.E) this.log.push({ a: m.a, d: m.d }); if (m.E > this.E || !this.lief) { if (this.stau.length < 800) this.stau.push({ ...m, v }); return; } this.tu(m.a, m.d, v); }
-  tu(a, d, v, still) { const g = this.g, f = this['t_' + a]; if (!f || !g.level || typeof g.level.id !== 'number') return; const vor = this.fern; this.fern = true; try { f.call(this, d, v, still); } catch (e) { console.error('Koop', a, e); } finally { this.fern = vor; } }
+  sende(a, d) { if (!this.an || this.fern || this.g.level?.id === 'home') return; const z = this.g.level.zn || 0; this.n.send('w', { E: this.E, a, d, z }); if (MERKEN.has(a)) this.log.push({ a, d, z }); }
+  rein(m, v) { if (!this.an || !m || typeof m.a !== 'string' || m.E < this.E) return; if (MERKEN.has(m.a) && m.E === this.E) this.log.push({ a: m.a, d: m.d, z: m.z }); if (m.E > this.E || !this.lief) { if (this.stau.length < 800) this.stau.push({ ...m, v }); return; } this.tu(m.a, m.d, v, undefined, m.z); }
+  tu(a, d, v, still, z) { const g = this.g, f = this['t_' + a]; if (!f || !g.level || typeof g.level.id !== 'number' || (ALT.has(a) && zahl(z) < (g.level.zn || 0))) return; const vor = this.fern; this.fern = true; try { f.call(this, d, v, still); } catch (e) { console.error('Koop', a, e); } finally { this.fern = vor; } }
   t_adv(n) { const g = this.g, L = g.level; if (L.id === 0) { const alt = L.stage; if (!(n > alt) || n > 4) return; for (let i = 0; i < n; i++) { g.digits[i] = L.code[i]; const T = L.ph[i]; T.done = true; g.ents.ringPhone(T, false); if (T.state === 'belegt') T.state = 'idle'; } L.advance(n); g.osd.show(txt('ZAHL {0}: {1}', n, L.code[n - 1]), 7); } else if (this.halb && n === 1) { const T = L.ph[0]; T.done = T.got = true; g.ents.ringPhone(T, false); if (T.state === 'belegt') T.state = 'idle'; L.adv(1); } }
   t_tel({ i, an }, v) { const g = this.g, T = g.ents.phones[i]; if (!T) return; if (an) { if (T.state === 'talk') return; g.ents.ringPhone(T, false); T.state = 'belegt'; T.vonW = v; g.audio.at('pickup', T.x, T.y, T.z, { vol: .9 }); } else this.frei(T); }
   frei(T) { if (T.state !== 'belegt') return; T.state = 'idle'; const L = this.g.level; this.g.audio.at('hangup', T.x, T.y, T.z, { vol: .7 }); if ((L.id < 2 || L.id === 188) && !T.done) L.onHangup(T); }
   t_sag({ id, x, y, z }) { const g = this.g; if (g.call || !g.lines[id] || g.world.dist(g.player.x, g.player.z, zahl(x), zahl(z)) > 13) return; g.say(id, { at: [x, y, z], vol: 1, ref: 2, occ: false }); }
   t_links(n) { const L = this.g.level; if (L.id === 0 && n === 2) L.linksAn(n); }
-  t_nimm(i, v, still) { const g = this.g, X = g.ents.picks[i]; if (!X || X.gone) return; g.ents.weg(X); g.take(X.kind, X, true); if (!still) { this.sagAn(txt('{0} hat etwas gefunden: {1}', this.name(v), X.act.label), 3.5); } }
+  t_nimm(i, v, still) { const g = this.g, X = g.ents.picks.find((q) => q.nr === i); if (!X || X.gone) return; g.ents.weg(X); g.take(X.kind, X, true); if (!still) { this.sagAn(txt('{0} hat etwas gefunden: {1}', this.name(v), X.act.label), 3.5); } }
   t_tuer({ i, o, x, z, f, b, v: ge }, w, still) { const e = this.g.ents, D = e.doors[i]; if (!D || (this.lokal && !this.halb)) return; if (o) { D.locked = false; e.openDoor(D, { x, z }, !!f); if (still) { D.a = D.tgt; } } else { e.closeDoor(D, b); if (ge) D.v = ge; } }
   t_laut({ x, z, r, k }) { const g = this.g; if (this.mein) { if (g.hunter.active) g.hunter.hear(x, z, zahl(r), k, true); g.level.diver?.noise(x, z, zahl(r), k); } }
   t_wurf({ p, d }) { this.g.ents.throwBottle({ x: zahl(p[0]), y: zahl(p[1], 1), z: zahl(p[2]) }, { x: zahl(d[0]), y: zahl(d[1]), z: zahl(d[2]) }).fremd = true; }
@@ -98,6 +99,8 @@ export class Koop {
   t_hebel(d, v, still) { const L = this.g.level; if (L.id !== 1 || still || L.stage >= 3) return; this.t_kasten(3); if (this.g.state !== 'dead') L.useBox(); }
   t_dreh({ n, k }) { const L = this.g.level, X = L.vl?.[n]; if (!X || X.done) return; X.k = Math.min(.999, X.k + Math.max(0, Math.min(.3, zahl(k)))); X.wh.mesh.rotation.z -= k * 11; this.g.audio.at('valve', X.x, X.y, X.z, { vol: .8, ref: 2.2, send: .8 })?.stop(.35); if (X.G) for (const J of X.G.jets) J.tgt = 1 - X.k * .6; }
   t_zu(n, v, still) { const L = this.g.level; if (L.id !== 2) return; if (L.stage < 1) L.adv2(1); L.shut(L.vl[n], still); }
+  // Alle waren tot: Das Level fängt für alle gleich wieder an. Wer hier doch noch lebt, kommt mit an den Anfang, sonst stünde er hinter einer Sperre
+  t_neu(n, v, still) { const g = this.g, L = g.level; if (!L.zurueck || !(n > (L.zn || 0))) return; L.zn = n; L.zurueck(); g.checkpoint(); if (still || !['play', 'pause', 'read'].includes(g.state)) return; if (g.call) g.hang(false); g.player.grab = false; g.endFlows(); L.respawn(true); if (g.state === 'play') g.run(g.wake(2.2)); }
   t_dampf(i, v, still) { const L = this.g.level; if (L.id === 3 && L.gates[i]) L.open(L.gates[i], still); }
   t_abfluss() { const L = this.g.level; if (L.id === 2) L.exit(true); }
   t_druck() { const L = this.g.level; if (L.id === 3) L.welle(); }

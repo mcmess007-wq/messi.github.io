@@ -10,7 +10,10 @@ import { Puppets } from './puppets.js';
 import { Party } from './party.js';
 import { txt } from './text.js';
 export class Level0 {
-  constructor(g, seed) { this.g = g; this.id = 0; this.name = txt('Ebene 0'); this.seed = seed; this.theme = THEMES.level0; this.stage = 0; this.step = 'stepA'; this.space = 'carpet'; this.amb = [['amb0', .52]]; this.near = 0; this.humV = .22; }
+  constructor(g, seed) { this.g = g; this.id = 0; this.name = txt('Ebene 0'); this.seed = seed; this.theme = THEMES.level0; this.stage = 0; this.step = 'stepA'; this.space = 'carpet'; this.amb = [['amb0', .52]]; this.near = 0; this.humV = .22; this.zn = 0; }
+  // Was der Tod kostet: kostet() sagt, ob es etwas zu verlieren gibt, zurueck() nimmt es weg. zn zählt mit, damit alle Mitspieler dasselbe verlieren
+  kostet() { return false; }
+  zurueck() {}
   build() {
     const g = this.g, w = this.w = genLevel0(this.seed), f = w.feat, r = this.r = rng(this.seed ^ 0x5bd1e995); g.gfx.setWorld(w, this.theme); g.ents.reset(); g.audio.world = w; const e = g.ents; this.code = Array.from({ length: 4 }, () => r.int(0, 9)); if (new Set(this.code).size < 3) { this.code[1] = (this.code[0] + 3) % 10; this.code[2] = (this.code[0] + 7) % 10; }
     // Türen; Aufzug und schwere Tür extra
