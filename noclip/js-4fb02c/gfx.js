@@ -55,7 +55,7 @@ export class Gfx {
   }
   resize(w, h) {
     this.cw = w; this.ch = h; const a = w / h; let px = this.q.px * this.scale; const max = w * h; px = Math.min(px, max); const ih = Math.sqrt(px / a), iw = ih * a;
-    this.r.setSize(w, h, false); this.post.resize(iw, ih, this.q.samples); this.camera.aspect = a; this.camera.updateProjectionMatrix();
+    this.r.setSize(w, h, false); this.post.resize(iw, ih, this.smp ?? this.q.samples); this.camera.aspect = a; this.camera.updateProjectionMatrix();
   }
   render(dt, t) {
     const c = this.camera, U = this.U; c.updateMatrixWorld(); U.uCam.value.setFromMatrixPosition(c.matrixWorld); U.uTime.value = t; const C = this.post.cam.mat.uniforms; C.uTime.value = t;

@@ -46,7 +46,8 @@ void main(){
 }`;
 
 const TAPE = `${H}
-uniform float uTime,uAmt,uNoise,uTrack,uGlitch,uAspect; uniform vec2 uRes; uniform vec3 uSide; uniform sampler2D uLum;
+uniform float uTime,uAmt,uNoise,uTrack,uGlitch,uAspect,uKlar; // uKlar 1: Hauptmenü, gleiches Band, aber scharf genug zum Lesen
+ uniform vec2 uRes; uniform vec3 uSide; uniform sampler2D uLum;
 float h1(float n){ return fract(sin(n*127.1)*43758.5453); }
 float h2(vec2 p){ vec3 p3=fract(vec3(p.xyx)*.1031); p3+=dot(p3,p3.yzx+33.33); return fract((p3.x+p3.y)*p3.z); }
 float n1(float x){ float i=floor(x),f=fract(x); f=f*f*(3.-2.*f); return mix(h1(i),h1(i+1.),f); }
@@ -56,7 +57,7 @@ void main(){
   vec2 u=vUv; float A=uAmt; float fr=floor(uTime*30.);
   float lines=mix(uRes.y,486.,step(.01,A)); float ln=floor(u.y*lines);
   // Zeilenzittern + Bandfehler
-  float jit=(n1(ln*.35+fr*17.)-.5)*.0011*A+(n1(u.y*5.+uTime*1.7)-.5)*.0022*A;
+  float jit=((n1(ln*.35+fr*17.)-.5)*.0011*A+(n1(u.y*5.+uTime*1.7)-.5)*.0022*A)*mix(1.,.3,uKlar);
   float roll=fract(uTime*.071+.2); float band=exp(-pow((u.y-roll*1.4+.2)/.035,2.))*A; jit+=band*(h2(vec2(ln,fr))-.5)*.006*uTrack;
   float g=uGlitch; if(g>.001){ float by=floor(u.y*(6.+18.*h1(fr))); float r=h2(vec2(by,fr)); jit+=step(1.-g*.75,r)*(h2(vec2(by,fr+3.))-.5)*.22*g; jit+=(n1(u.y*40.+fr*3.)-.5)*.02*g; u.y=fract(u.y+step(.92,h1(fr*.37))*g*g*(h1(fr)-.5)*.35); }
   // Störung am Rand, wo etwas steht, das nicht im Bild ist: links, rechts, unten
@@ -64,7 +65,7 @@ void main(){
   // Kopfumschaltung unten
   float hs=smoothstep(.022,.0,vUv.y)*A; jit+=hs*(.03+.05*h2(vec2(ln,fr)));
   u.x+=jit;
-  vec2 dx=vec2(1./uRes.x,0.); float lw=mix(.35,uRes.x/760.,A), cw=uRes.x/760.;
+  vec2 dx=vec2(1./uRes.x,0.); float lw=mix(.35,uRes.x/mix(760.,1700.,uKlar),A), cw=uRes.x/mix(760.,1300.,uKlar);
   // Helligkeit: schmalbandig + Nachschärfung wie im Camcorder
   float y0=0.,yb=0.,wy=0.,wb=0.; 
   for(int i=-3;i<=3;i++){ float f=float(i); float w=exp(-f*f*.42); y0+=yiq(textureLod(uT,u+dx*f*lw*.62,0.).rgb).x*w; wy+=w; }
@@ -98,7 +99,7 @@ export class Post {
     this.up = new Pass(UP, { uT: v(null), uPx: v2(), uAmt: v(1) }, { transparent: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor });
     this.lum = new Pass(LUM, { uT: v(null), uPx: v2() }, { transparent: true, blending: THREE.CustomBlending, blendSrc: THREE.ConstantAlphaFactor, blendDst: THREE.OneMinusConstantAlphaFactor, blendAlpha: .1 });
     this.cam = new Pass(CAM, { uT: v(null), uPx: v2(), uBloom: v(null), uLum: v(null), uTime: v(0), uExp: v(1), uDist: v(.16), uVig: v(.55), uCA: v(.010), uBloomK: v(.055), uFade: v(1), uGain: v(9), uNight: v(0), uSat: v(1), uFlash: v(0), uGrade: v(new THREE.Vector3(1, 1, 1)), uShake: v2(), uOsd: v(null), uOsdK: v(0) });
-    this.tape = new Pass(TAPE, { uT: v(null), uPx: v2(), uLum: v(null), uTime: v(0), uAmt: v(1), uNoise: v(1), uTrack: v(1), uGlitch: v(0), uAspect: v(1), uRes: v2(), uSide: v(new THREE.Vector3()) });
+    this.tape = new Pass(TAPE, { uT: v(null), uPx: v2(), uLum: v(null), uTime: v(0), uAmt: v(1), uNoise: v(1), uTrack: v(1), uGlitch: v(0), uAspect: v(1), uRes: v2(), uSide: v(new THREE.Vector3()), uKlar: v(0) });
     this.lumRT = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, format: THREE.RGBAFormat, depthBuffer: false, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter });
     this.samples = 0; this.w = this.h = 0;
   }

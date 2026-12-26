@@ -42,6 +42,7 @@ export class Rutsche {
   // Kamera im Rohr: in Kurven trägt es dich die Wand hoch
   kamera(c, s, v, t, dt) { const q = this.at(s), n = this.at(s + 2.6); const b = clamp(Math.atan(q.k * v * v / 9.8), -1.15, 1.15); this.b = (this.b || 0) + (b - (this.b || 0)) * Math.min(1, dt * 5); const sb = Math.sin(this.b), cb = Math.cos(this.b), U = q.u.clone().multiplyScalar(cb).addScaledVector(q.s, sb * -1); const o = q.p.clone().addScaledVector(U, -.30); c.position.set(this.mesh.position.x + o.x, o.y, this.mesh.position.z + o.z); const e = n.p.clone().addScaledVector(U, -.16).sub(o).normalize(); const j = .012 * v / 9; c.up.copy(U); c.lookAt(c.position.x + e.x + Math.sin(t * 31) * j, c.position.y + e.y + Math.sin(t * 37 + 1) * j, c.position.z + e.z + Math.sin(t * 29 + 2) * j); c.up.set(0, 1, 0); this.m.uniforms.uT.value = t; }
   weg() { this.mesh.visible = false; }
+  dispose() { this.g.ents.group.remove(this.mesh); this.mesh.geometry.dispose(); this.m.dispose(); }
 }
 
 // Weg über der Decke der Poolrooms: eine lange Schraube, dann eine Gegenkurve, dann das Loch
