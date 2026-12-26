@@ -5,8 +5,8 @@ import { Netz, neuerCode, sauber, nameOk, takt } from './netz.js';
 import { Freund } from './freund.js';
 import { txt, levelName } from './text.js';
 const V = THREE.Vector3, r2 = (v) => Math.round(v * 100) / 100, zahl = (v, d = 0) => (Number.isFinite(v) ? v : d), dreh = (a) => a - Math.PI * 2 * Math.round(a / (Math.PI * 2));
-export const VERSION = '3', WEB = 'https://mcmess007-wq.github.io/messi.github.io/noclip/';
-const RUHIG = ['roam', 'alert', 'search'], RUHIGW = ['lurk', 'hunt', 'peek', 'crawl'], MERKEN = new Set(['adv', 'nimm', 'kasten', 'hebel', 'zu', 'dampf', 'sort', 'frei', 'tuer']);
+export const VERSION = '4', WEB = 'https://mcmess007-wq.github.io/messi.github.io/noclip/';
+const RUHIG = ['roam', 'alert', 'search'], RUHIGW = ['lurk', 'hunt', 'peek', 'crawl'], MERKEN = new Set(['adv', 'nimm', 'kasten', 'hebel', 'zu', 'dampf', 'rollo', 'fenster', 'sort', 'frei', 'tuer']);
 
 export class Koop {
   constructor(g) {
@@ -25,13 +25,15 @@ export class Koop {
   get da0() { return [...this.F.values()].filter((f) => f.E === this.E && f.seit > .2); }
   get leben() { return this.da0.filter((f) => f.s === 0); }
   // Teil der Geschichte, in dem jeder für sich gejagt wird
-  get lokal() { const L = this.g.level; return !L || typeof L.id !== 'number' || L.id === 1 || (L.id === 0 && L.stage >= 4) || (L.id === 3 && L.stage >= 1); }
+  get lokal() { const L = this.g.level; return !L || typeof L.id !== 'number' || L.id === 1 || L.id === 188 || L.id === 999 || (L.id === 0 && L.stage >= 4); }
+  // Garage und Innenhof: Jeder hat seine eigenen Gegner, Türen und Fundstücke gehören trotzdem allen
+  get halb() { const i = this.g.level?.id; return i === 1 || i === 188; }
 
   // ---------- Raum ----------
   kommt(p) { if (!this.F.has(p.id)) { this.F.set(p.id, new Freund(this.g, p.id, this)); this.g.audio.play('ding', { vol: .3, bus: 'ui' }); if (this.an) { this.sagAn(txt('{0} ist dazugekommen.', p.name)); if (this.host) this.stand(p.id); this.n.send('da', { E: this.da.get(this.n.id) ?? -1 }, p.id); this.zeige(p.id); } } this.liste(); }
   geht(p) { const f = this.F.get(p.id); if (f) { for (const T of this.g.ents?.phones || []) if (T.state === 'belegt' && T.vonW === p.id) this.frei(T); f.weg(); this.F.delete(p.id); } this.da.delete(p.id); if (this.an) this.sagAn(txt('{0} ist weg.', p.name)); if (this.an && this.wer === p.id && this.host) this.uebernehmen(); }
   // Nach einer Unterbrechung (Handy gesperrt, Funkloch): Jeder schickt, was er weiß, danach haben alle wieder dieselbe Welt
-  zeige(id) { if (this.an) this.n.send('ab', { E: this.E, lvl: this.lv, seed: this.sd, da: this.da.get(this.n.id), log: this.log.slice(-400), wer: this.wer, mN: this.mN, fl: this.lief && this.g.level?.id === 3 ? Math.min(2, this.g.level.stage) : 0 }, id); }
+  zeige(id) { if (this.an) this.n.send('ab', { E: this.E, lvl: this.lv, seed: this.sd, da: this.da.get(this.n.id), log: this.log.slice(-400), wer: this.wer, mN: this.mN, fl: this.lief && [3, 999].includes(this.g.level?.id) ? Math.min(2, this.g.level.stage) : 0 }, id); }
   abgleich(m, v) {
     if (!m || !this.an) return; if (Number.isFinite(m.da)) this.da.set(v, m.da); if (m.E < this.E) { this.stand(v); return; } if (m.E !== this.E) return;
     if (m.seed !== this.sd || m.lvl !== this.lv) { if (this.host) this.stand(v, 1); return; } // getrennt weitergespielt: Es gilt die Welt des Gastgebers
@@ -39,7 +41,7 @@ export class Koop {
       if (!o || !MERKEN.has(o.a)) continue; if (o.a === 'tuer') { if (o.d) tuer.set(o.d.i, o); continue; } if (!hab.has(JSON.stringify([o.a, o.d]))) this.nach(o, v, o.a !== 'hebel');
     }
     for (const o of tuer.values()) { const e = this.g.ents?.doors?.[o.d.i]; if (o.d.o && !hab.has(JSON.stringify(['tuer', o.d])) && !(this.lief && e?.open)) this.nach(o, v, true); } // offen gewinnt, sonst tauschen beide nur
-    if (m.fl >= 1 && this.lief && this.g.level.id === 3 && this.g.level.stage < 1) this.tu('flucht', 1, v);
+    if (m.fl >= 1 && this.lief && this.g.level.stage < 1) { if (this.g.level.id === 3) this.tu('schleuse', 1, v); if (this.g.level.id === 999) this.tu('alarm', 2, v); }
     if (!this.lokal) this.anspruch(zahl(m.mN), m.wer, null);
   }
   nach(o, v, still) { this.log.push({ a: o.a, d: o.d }); if (this.lief) this.tu(o.a, o.d, v, still); else this.stau.push({ a: o.a, d: o.d, E: this.E, v, still: still ? 1 : 0 }); }
@@ -50,11 +52,11 @@ export class Koop {
   raus() { if (this.n.an) history.replaceState(null, '', location.pathname + location.search); this.an = false; this.n.leave(); for (const f of this.F.values()) f.weg(); this.F.clear(); this.da.clear(); this.dom.textContent = ''; }
   get link() { return location.origin + location.pathname + '#' + this.n.code; }
   // Startet für alle (nur der Gastgeber). alt: gespeicherter gemeinsamer Stand
-  start(diff, alt) { const E = Math.max(this.E, ...[...this.F.values()].map((f) => f.E)), s = alt && this.g.save.mrun, m = s ? { E: E + 1, lvl: s.level, seed: s.seed, diff: s.diff, stage: s.stage, x: s.x, dg: s.digits, inv: s.inv, playT: s.playT, neu: 1 } : { E: E + 1, lvl: 'home', seed: (Math.random() * 1e9) | 0, diff, stage: 0, neu: 1 }; this.n.send('los', m); this.los(m, this.n.id); }
+  start(diff, alt) { const E = Math.max(this.E, ...[...this.F.values()].map((f) => f.E)), s = alt && this.g.stand2(this.g.save.mrun), m = s ? { E: E + 1, lvl: s.level, seed: s.seed, diff: s.diff, stage: s.stage, x: s.x, dg: s.digits, inv: s.inv, playT: s.playT, neu: 1 } : { E: E + 1, lvl: 'home', seed: (Math.random() * 1e9) | 0, diff, stage: 0, neu: 1 }; this.n.send('los', m); this.los(m, this.n.id); }
   // Spielstand für jemanden, der später dazukommt
-  stand(an, muss) { const g = this.g, L = g.level; if (!this.an || !L) return; if (!this.lief && !(this.next?.E > this.E)) { this.n.send('los', { E: this.E, lvl: this.lv, seed: this.sd, diff: g.diffId, stage: this.stg, x: this.x, dg: g.digits, inv: { tape: g.inv.tape }, playT: g.playT, neu: 1, spaet: 1, muss, log: this.log.slice(-400), wer: this.wer, mN: this.mN }, an); return; } /* lade selbst noch */ const zu = this.next?.E > this.E ? this.next : null, id = zu ? zu.lvl : L.id; this.n.send('los', zu || { E: this.E, lvl: id, seed: L.seed, diff: g.diffId, stage: id === 'home' ? 0 : Math.floor(L.id === 0 ? Math.min(4, L.stage) : L.id === 1 ? Math.min(2, L.stage || 0) : L.id === 3 ? Math.min(2, L.stage) : L.stage || 0), x: L.saveState?.() || null, dg: g.digits, inv: { tape: g.inv.tape }, playT: g.playT, neu: 1, spaet: 1, muss, log: this.log.slice(-400), wer: this.wer, mN: this.mN }, an); }
+  stand(an, muss) { const g = this.g, L = g.level; if (!this.an || !L) return; if (!this.lief && !(this.next?.E > this.E)) { this.n.send('los', { E: this.E, lvl: this.lv, seed: this.sd, diff: g.diffId, stage: this.stg, x: this.x, dg: g.digits, inv: { tape: g.inv.tape }, playT: g.playT, neu: 1, spaet: 1, muss, log: this.log.slice(-400), wer: this.wer, mN: this.mN }, an); return; } /* lade selbst noch */ const zu = this.next?.E > this.E ? this.next : null, id = zu ? zu.lvl : L.id; this.n.send('los', zu || { E: this.E, lvl: id, seed: L.seed, diff: g.diffId, stage: id === 'home' ? 0 : Math.floor(L.id === 0 ? Math.min(4, L.stage) : L.id === 1 ? Math.min(2, L.stage || 0) : L.stage || 0), x: L.saveState?.() || null, dg: g.digits, inv: { tape: g.inv.tape }, playT: g.playT, neu: 1, spaet: 1, muss, log: this.log.slice(-400), wer: this.wer, mN: this.mN }, an); }
   los(m, von) {
-    if (!m || !(m.lvl === 'home' || [0, 1, 2, 3].includes(m.lvl)) || !['normal', 'hard', 'explore'].includes(m.diff || 'normal')) return; const g = this.g; if (von !== this.n.id && von !== this.n.hostId && this.n.peers.size > 1 && !m.spaet) { /* der Gastgeber hat gerade gewechselt: gilt trotzdem */ }
+    if (!m || !(m.lvl === 'home' || [0, 1, 188, 2, 3, 999].includes(m.lvl)) || !['normal', 'hard', 'explore'].includes(m.diff || 'normal')) return; const g = this.g; if (von !== this.n.id && von !== this.n.hostId && this.n.peers.size > 1 && !m.spaet) { /* der Gastgeber hat gerade gewechselt: gilt trotzdem */ }
     if (m.neu) { if (this.an && m.E <= this.E && !(m.muss && m.E === this.E && von === this.n.hostId && (m.seed !== this.sd || m.lvl !== this.lv))) return; this.beginn(m); return; } if (!this.an || m.E <= this.E) return; this.next = m; const ich = g.state === 'load' ? 0 : this.g.level?.id === 'home' ? 200 : 12; // wer die letzte Tür nicht mehr schafft, wird mitgenommen
     if (ich) setTimeout(() => { if (this.an && this.next === m && this.E < m.E && g.state !== 'load') { g.co = []; this.rueber(m); } }, ich * 1000);
   }
@@ -73,7 +75,7 @@ export class Koop {
   // Nach dem Start der Ebene: Plätze verteilen, Aufgestautes nachholen
   gestartet() {
     const g = this.g, L = g.level, p = g.player; this.lief = true; if (L.id === 'home') return; for (const q of this.stau.splice(0)) if (q.E === this.E) this.tu(q.a, q.d, q.v, q.still);
-    if (this.spaet) { this.spaet = false; const T = this; g.run((function* () { for (let i = 0; i < 40 && !T.leben.length; i++) yield .1; if (!(T.lokal && L.id !== 1) && T.leben.length) T.beiFreund(); })()); return; }
+    if (this.spaet) { this.spaet = false; const T = this; g.run((function* () { for (let i = 0; i < 40 && !T.leben.length; i++) yield .1; if (!(T.lokal && !T.halb) && T.leben.length) T.beiFreund(); })()); return; }
     const i = this.n.alle.findIndex((q) => q.ich); if (i > 0) { const w = g.world, a = i * 2.4 + 1; for (const r of [.75, .55, .4]) { const q = { x: p.x + Math.sin(a) * r, z: p.z + Math.cos(a) * r }; w.collide(q, .3, 0, 1.65); if (g.field.clear2D(p.x, p.z, w.d(p.x, q.x), w.d(p.z, q.z), .1)) { p.x = w.wrap(q.x); p.z = w.wrap(q.z); break; } } }
   }
 
@@ -81,13 +83,13 @@ export class Koop {
   sende(a, d) { if (!this.an || this.fern || this.g.level?.id === 'home') return; this.n.send('w', { E: this.E, a, d }); if (MERKEN.has(a)) this.log.push({ a, d }); }
   rein(m, v) { if (!this.an || !m || typeof m.a !== 'string' || m.E < this.E) return; if (MERKEN.has(m.a) && m.E === this.E) this.log.push({ a: m.a, d: m.d }); if (m.E > this.E || !this.lief) { if (this.stau.length < 800) this.stau.push({ ...m, v }); return; } this.tu(m.a, m.d, v); }
   tu(a, d, v, still) { const g = this.g, f = this['t_' + a]; if (!f || !g.level || typeof g.level.id !== 'number') return; const vor = this.fern; this.fern = true; try { f.call(this, d, v, still); } catch (e) { console.error('Koop', a, e); } finally { this.fern = vor; } }
-  t_adv(n) { const g = this.g, L = g.level; if (L.id === 0) { const alt = L.stage; if (!(n > alt) || n > 4) return; for (let i = 0; i < n; i++) { g.digits[i] = L.code[i]; const T = L.ph[i]; T.done = true; g.ents.ringPhone(T, false); if (T.state === 'belegt') T.state = 'idle'; } L.advance(n); g.osd.show(txt('ZAHL {0}: {1}', n, L.code[n - 1]), 7); } else if (L.id === 1 && n === 1) { const T = L.ph[0]; T.done = T.got = true; g.ents.ringPhone(T, false); if (T.state === 'belegt') T.state = 'idle'; L.adv(1); } }
+  t_adv(n) { const g = this.g, L = g.level; if (L.id === 0) { const alt = L.stage; if (!(n > alt) || n > 4) return; for (let i = 0; i < n; i++) { g.digits[i] = L.code[i]; const T = L.ph[i]; T.done = true; g.ents.ringPhone(T, false); if (T.state === 'belegt') T.state = 'idle'; } L.advance(n); g.osd.show(txt('ZAHL {0}: {1}', n, L.code[n - 1]), 7); } else if (this.halb && n === 1) { const T = L.ph[0]; T.done = T.got = true; g.ents.ringPhone(T, false); if (T.state === 'belegt') T.state = 'idle'; L.adv(1); } }
   t_tel({ i, an }, v) { const g = this.g, T = g.ents.phones[i]; if (!T) return; if (an) { if (T.state === 'talk') return; g.ents.ringPhone(T, false); T.state = 'belegt'; T.vonW = v; g.audio.at('pickup', T.x, T.y, T.z, { vol: .9 }); } else this.frei(T); }
-  frei(T) { if (T.state !== 'belegt') return; T.state = 'idle'; const L = this.g.level; this.g.audio.at('hangup', T.x, T.y, T.z, { vol: .7 }); if (L.id < 2 && !T.done) L.onHangup(T); }
+  frei(T) { if (T.state !== 'belegt') return; T.state = 'idle'; const L = this.g.level; this.g.audio.at('hangup', T.x, T.y, T.z, { vol: .7 }); if ((L.id < 2 || L.id === 188) && !T.done) L.onHangup(T); }
   t_sag({ id, x, y, z }) { const g = this.g; if (g.call || !g.lines[id] || g.world.dist(g.player.x, g.player.z, zahl(x), zahl(z)) > 13) return; g.say(id, { at: [x, y, z], vol: 1, ref: 2, occ: false }); }
   t_links(n) { const L = this.g.level; if (L.id === 0 && n === 2) L.linksAn(n); }
   t_nimm(i, v, still) { const g = this.g, X = g.ents.picks[i]; if (!X || X.gone) return; g.ents.weg(X); g.take(X.kind, X, true); if (!still) { this.sagAn(txt('{0} hat etwas gefunden: {1}', this.name(v), X.act.label), 3.5); } }
-  t_tuer({ i, o, x, z, f, b, v: ge }, w, still) { const e = this.g.ents, D = e.doors[i]; if (!D || (this.lokal && this.g.level.id !== 1)) return; if (o) { D.locked = false; e.openDoor(D, { x, z }, !!f); if (still) { D.a = D.tgt; } } else { e.closeDoor(D, b); if (ge) D.v = ge; } }
+  t_tuer({ i, o, x, z, f, b, v: ge }, w, still) { const e = this.g.ents, D = e.doors[i]; if (!D || (this.lokal && !this.halb)) return; if (o) { D.locked = false; e.openDoor(D, { x, z }, !!f); if (still) { D.a = D.tgt; } } else { e.closeDoor(D, b); if (ge) D.v = ge; } }
   t_laut({ x, z, r, k }) { const g = this.g; if (this.mein) { if (g.hunter.active) g.hunter.hear(x, z, zahl(r), k, true); g.level.diver?.noise(x, z, zahl(r), k); } }
   t_wurf({ p, d }) { this.g.ents.throwBottle({ x: zahl(p[0]), y: zahl(p[1], 1), z: zahl(p[2]) }, { x: zahl(d[0]), y: zahl(d[1]), z: zahl(d[2]) }).fremd = true; }
   t_spind({ i, a }) { const g = this.g, L = g.ents.lockers[i]; if (!L || g.player.hidden?.L === L) return; L.tgt = 1.7; L.v = 10; g.audio.at('locker_open', L.x, 1.2, L.z, { vol: .7 }); g.run((function* () { yield .6; L.tgt = 0; L.v = 8; g.audio.at('locker_close', L.x, 1.2, L.z, { vol: .6 }); })()); }
@@ -98,7 +100,13 @@ export class Koop {
   t_zu(n, v, still) { const L = this.g.level; if (L.id !== 2) return; if (L.stage < 1) L.adv2(1); L.shut(L.vl[n], still); }
   t_dampf(i, v, still) { const L = this.g.level; if (L.id === 3 && L.gates[i]) L.open(L.gates[i], still); }
   t_abfluss() { const L = this.g.level; if (L.id === 2) L.exit(true); }
-  t_flucht(k) { const L = this.g.level; if (L.id === 3 && L.stage < 2) L.mit(k); }
+  t_druck() { const L = this.g.level; if (L.id === 3) L.welle(); }
+  // Einer rutscht, alle rutschen
+  t_rutsche() { const L = this.g.level; if (L.id === 188 && !L.weg) { if (this.g.state === 'play') this.g.run(L.hinein()); } }
+  t_schleuse(k) { const L = this.g.level; if (L.id === 3) L.mit(k); }
+  t_alarm(k) { const L = this.g.level; if (L.id === 999) L.mit(k); }
+  t_rollo([n, z], v, still) { const L = this.g.level; if (L.id === 188) L.rollo(n, !!z, still); }
+  t_fenster(d, v, still) { const L = this.g.level; if (L.id === 188) L.gefunden(still); }
   t_vcr({ i, id }, v) { const g = this.g, T = g.ents.tvs[i], p = g.player; if (!g.inv.seen.includes(id)) g.inv.seen.push(id); if (!g.save.tapes.includes(id)) { g.save.tapes.push(id); g.store(); } if (T && !g.playing && [0, 1, 2, 3, 4, 5].includes(id) && g.world.dist(p.x, p.z, T.x, T.z) < 12) { g.playing = { T, id }; g.run(g.tapes.play(T, id)); } }
   t_sort(L0) { const F = this.g.level.fin; if (!F || !Array.isArray(L0)) return; for (const i of L0) if (F.slots[i]) { F.placed.add(i); F.slots[i].show = true; if (!this.g.inv.tape.includes(i)) this.g.inv.tape.push(i); } }
   t_frei() { const F = this.g.level.fin; if (F && !F.free) { F.free = true; this.g.run(F.unlock()); } }
@@ -125,7 +133,7 @@ export class Koop {
 
   // ---------- Tod ----------
   // Aufwachen bei einem Freund, die Geschichte läuft weiter. In den Verfolgungen fängt jeder für sich noch einmal an
-  hilfe() { return this.an && !this.lokal && this.leben.length > 0 || (this.an && this.g.level.id === 1 && this.g.level.stage < 3 && this.leben.length > 0); }
+  hilfe() { return this.an && !this.lokal && this.leben.length > 0 || (this.an && this.halb && this.g.level.stage < 3 && this.leben.length > 0); }
   beiFreund() {
     const g = this.g, w = g.world, p = g.player, L = g.level, h = this.mon, F = this.leben.sort(() => Math.random() - .5); for (const f of F) for (const [a, b] of [[4, 10], [2, 14]]) for (let i = 0; i < 90; i++) { const q = Math.random() * 6.283, r = a + Math.random() * (b - a), x = w.wrap(f.x + Math.cos(q) * r), z = w.wrap(f.z + Math.sin(q) * r); if (g.field.sdfAt(x, z) < .5 || (L.isPool?.(x, z) && i < 70)) continue; if (h?.active !== false && this.monDa && w.dist(x, z, h.x, h.z) < 9) continue; const P = w.path(x, z, f.x, f.z); if (!P || P.length > 40) continue; const c = { x, z }; w.collide(c, .3, 0, 1.65); p.reset(w.wrap(c.x), w.wrap(c.z), Math.atan2(-w.d(c.x, f.x), -w.d(c.z, f.z))); p.floorY = L.floorAt ? L.floorAt(p.x, p.z) : 0; return true; } return false;
   }

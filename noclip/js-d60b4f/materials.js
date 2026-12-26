@@ -14,7 +14,7 @@ export function makeUniforms() {
     uPL: v([...Array(6)].map(() => new V4())), uPLc: v([...Array(6)].map(() => new V3())),
     uFlPos: v(new V3()), uFlDir: v(new V3(0, 0, -1)), uFl: v(new V4(0, .95, .82, 1)),
     uBlob: v([...Array(4)].map(() => new V4())), uMacro: v(WHITE), uMold: v([...Array(4)].map(() => new V4())), uDecay: v(.5), uWrong: v(0),
-    uPool: v(px(0, 0, 0)), uPoolN: v(0), uPoolD: v(0), uWaterY: v(-99), uRound: v(0), uWatAbs: v(new V3(.60, .105, .080)), uWatCol: v(new V3(.008, .150, .172)), uTileA: v(new V3(.80, .87, .85)), uRip: v([...Array(10)].map(() => new V4())) };
+    uPool: v(px(0, 0, 0)), uPoolN: v(0), uPoolD: v(0), uWaterY: v(-99), uLoch: v(new V4()), uHof: v(new V4(1, 1, 0, 0)), uRound: v(0), uWatAbs: v(new V3(.60, .105, .080)), uWatCol: v(new V3(.008, .150, .172)), uTileA: v(new V3(.80, .87, .85)), uRip: v([...Array(10)].map(() => new V4())) };
   for (let i = 0; i < 6; i++) U['uV' + i] = v(null);
   return U;
 }
@@ -107,6 +107,22 @@ void main(){
   #elif THEME==3
   // Putz / normale Welt
   alb=uWallCol*(.82+.30*alb.g); alb*=1.-.22*exp(-low*4.5); if(low<.10&&abs(Ng.y)<.5){ alb=vec3(.82,.80,.74); rough=.4; }
+  #elif THEME==5
+  // Krankenhaus: unten abwaschbarer Lack mit Streifen, oben Putz. Kratzer von Betten, Schlieren, abgeplatzte Stellen
+  float bl=smoothstep(1.236,1.230,low), st5=smoothstep(.040,.034,abs(low-1.27)), chip5=smoothstep(.60,.64,m2.g*.5+m3.g*.5)*smoothstep(1.3,.2,low);
+  vec3 putz=vec3(.66,.675,.62)*(.80+.34*alb.g*1.6)*(.86+.24*m.r), lack=vec3(.235,.375,.335)*(.86+.24*m.r);
+  float kr=smoothstep(.60,.68,texture(uMacro,vec2(u*3./uS*4.,y*2.6)).b)*smoothstep(.16,.02,abs(low-.62));
+  alb=mix(putz,lack,bl); alb=mix(alb,vec3(.10,.19,.17),st5); alb=mix(alb,vec3(.42,.41,.36)*(.5+alb.g),max(chip5*.85,kr*.55)); rough=mix(.72,.24+.22*m2.r,max(bl,st5)); rough=mix(rough,.8,chip5); nm.xy*=mix(.55,.22,bl); spec=mix(.4,.9,bl);
+  float lauf=smoothstep(.60,.78,m2.b*.55+m.g*.45)*smoothstep(1.7,.1,top); alb*=mix(vec3(1.),vec3(.70,.60,.42),lauf*.55);
+  if(low<.11&&abs(Ng.y)<.5){ alb=vec3(.045,.055,.055); rough=.35; if(low>.10) alb*=2.2; } alb*=1.-.28*exp(-low*5.);
+  #elif THEME==4
+  // Innenhof: glatte helle Platten mit dünnen Fugen, unter den Fenstern läuft Schmutz herunter. Strahler brennen helle Flecken auf die Wand
+  vec3 heiss=vec3(0.);
+  if(uLoch.w>1.5){ vec2 o=vP.xz-uLoch.xy; o-=uS*floor(o/uS+.5); if(max(abs(o.x),abs(o.y))<.74&&abs(vP.y-1.65)<.68*min(1.,uLoch.z)) discard; }
+  { float fu=abs(fract(u/1.8)-.5)*1.8, st4=(low-.0)/3.35, fv=abs(fract(st4+.02)-.5)*3.35; float jt=max(smoothstep(.888,.894,fu),smoothstep(1.660,1.667,fv)); float pn=hash12(vec2(floor(u/1.8+.5*0.)+floor(pp*3.),floor(st4+.02)));
+    alb=vec3(.735,.715,.675)*(.93+.10*pn)*(.90+.20*m.r); nm.xy*=.10; rough=.52+.2*m2.r; spec=.45;
+    float un=smoothstep(.5,.95,texture(uMacro,vec2(u*1.7/uS*9.,y*.02)).b*.6+m2.b*.55); float lauf=un*smoothstep(3.2,.2,mod(low+.35,3.35)); alb*=mix(vec3(1.),vec3(.74,.66,.56),lauf*.42); alb*=mix(vec3(1.),vec3(.58,.48,.37),smoothstep(1.0,.0,low+(m3.b-.5)*1.0)*.46); alb*=1.-.62*jt; nm.xy+=vec2(0.,0.);
+    float cu=u/8.4, ci=floor(cu), hh=hash12(vec2(ci,floor(pp*2.)+3.)); vec2 sp=vec2((fract(cu)-.3-.4*hh)*8.4,low-(3.4+hash12(vec2(ci+5.,pp))*10.5)); float fl=exp(-dot(sp*vec2(1.,.72),sp*vec2(1.,.72))*.32)*step(.34,hash12(vec2(ci+9.,pp+1.))); heiss=vec3(1.,.95,.90)*fl*1.9*uHof.x; }
   #endif
   float n=m.b*.45+m3.r*.35+m2.g*.2; float mo=mold(vP,n); alb=mix(alb,vec3(.012,.011,.010),mo); rough=mix(rough,.35,mo); spec=mix(spec,1.2,mo);
   vec3 N=normalize(T*nm.x*(1.-.5*mo)+(abs(Ng.y)>.5?vec3(0.,0.,1.):vec3(0.,1.,0.))*nm.y+Ng*sqrt(max(1.-dot(nm.xy,nm.xy),.05)));
@@ -117,6 +133,9 @@ void main(){
   float c=sdf(vP.xz+Ng.xz*.30); ao*=mix(.62,1.,smoothstep(.02,.29,c));
   if(abs(Ng.y)>.5) ao=.85;
   vec3 col=lit(vP,N,Ng,alb,rough,spec,ao,false);
+  #if THEME==4
+  col+=alb*heiss;
+  #endif
   #if THEME==2
   if(cz>.02){ vec2 cq=abs(Ng.y)>.5?vP.xz:vec2(u,vP.y*.8+pp); col*=1.+cz*(caus(cq)*1.6-.30); }
   #endif
@@ -150,6 +169,9 @@ void main(){
   #endif
   vec2 uw=vec2(0.);
   #ifdef BOTTOM
+  if(uLoch.w>.5){ vec2 o=vP.xz-uLoch.xy; o-=uS*floor(o/uS+.5); if(dot(o,o)<uLoch.z*uLoch.z) discard; }
+  #endif
+  #ifdef BOTTOM
   { float dw=max(uWaterY-vP.y,0.); vec3 V=normalize(uCam-vP); vec2 sf=vP.xz+V.xz/max(V.y,.12)*dw; uw=vec2(sin(sf.x*3.1+uTime*1.3)+sin(sf.y*5.3-uTime*1.1+sf.x*1.7),sin(sf.y*2.9-uTime*1.2)+sin(sf.x*4.7+uTime*1.5+sf.y*2.1))*.022*min(dw,1.); uv+=uw/FSCALE; }
   #endif
   alb=texture(uMap,uv).rgb*(.9+.2*m.r); nm=texture(uNrm,uv).xyz; rough=nm.z; nm.xy=nm.xy*2.-1.; spec=1.5;
@@ -162,6 +184,19 @@ void main(){
   #endif
   #elif THEME==3
   alb=texture(uMap,uv).rgb*(.8+.35*m.r)*uFloorCol; nm=texture(uNrm,uv).xyz; rough=mix(nm.z,.5,.3); nm.xy=nm.xy*2.-1.; spec=.7;
+  #elif THEME==5
+  // Linoleum: gesprenkelt, Bahnen mit dunkler Naht, blank gelaufen und mit Schlieren von Rollen
+  { vec2 g=q/.6, c=floor(g), f=abs(fract(g)-.5); float ch=mod(c.x+c.y,2.), sp=texture(uMacro,q*1.9).r*.6+texture(uMacro,q.yx*3.1+.4).g*.4; nm=vec3(0.,0.,.5); nm.xy=(texture(uNrm,uv).xy*2.-1.)*.10;
+    alb=mix(vec3(.50,.53,.47),vec3(.40,.455,.415),ch)*(.80+.30*m.r)*(.86+.28*sp); alb*=mix(.55,1.,smoothstep(.497,.490,max(f.x,f.y)));
+    float sm=smoothstep(.50,.72,m.g*.55+m2.b*.45); alb*=mix(vec3(1.),vec3(.62,.58,.47),sm*.8); float fl=smoothstep(.70,.78,m2.g*.6+m3.b*.4); alb*=1.-.45*fl; rough=.13+.30*m2.r+.25*sm+.2*fl; spec=1.1; alb*=mix(.72,1.,smoothstep(0.,.35,d)); }
+  #elif THEME==4
+  // Vier Rasenstücke, dazwischen Steinwege, in der Mitte ein brauner Kreis. Der Rasen ist aus Plastik
+  { vec2 o=q-vec2(25.2,24.); o-=uS*floor(o/uS+.5); float rr=length(o), weg=min(abs(o.x),abs(o.y)), rand=min(12.-abs(o.x),16.8-abs(o.y)); if(o.x<-6.&&o.y>8.4) rand=-1.; rand=min(rand,max(max(-6.-o.x,o.y-8.4),0.)>0.?9.:length(vec2(max(o.x+6.,0.),max(8.4-o.y,0.)))); bool tun=o.y>16.7;
+    float gr=smoothstep(1.14,1.18,weg)*smoothstep(3.55,3.60,rr)*smoothstep(1.95,2.0,rand); float kant=smoothstep(1.02,1.05,weg)*smoothstep(3.42,3.46,rr)*smoothstep(1.83,1.87,rand)*(1.-gr); if(tun){ gr=0.; kant=0.; }
+    vec2 pl=o/vec2(.6,.6); vec2 pf=abs(fract(pl)-.5); float fug=smoothstep(.482,.490,max(pf.x,pf.y)), ph=hash12(floor(pl)+31.); vec3 stein=vec3(.52,.49,.44)*(.84+.24*ph)*(.72+.45*m.r)*(.8+.4*alb.g); stein*=1.-.5*fug; float br=smoothstep(.42,.75,m2.g*.55+m2.b*.45); stein=mix(stein,stein*vec3(.66,.48,.32),br*.75);
+    float kr=smoothstep(2.62,2.58,rr)*(tun?0.:1.); float ra=abs(fract(rr/.42)-.5); vec3 rund=vec3(.23,.135,.082)*(.7+.6*m2.r)*(1.-.45*smoothstep(.45,.49,ra)); stein=mix(stein,rund,kr); stein=mix(stein,vec3(.62,.59,.54)*(.85+.2*ph),smoothstep(2.58,2.60,rr)*smoothstep(2.86,2.84,rr)*(tun?0.:1.));
+    float g1=texture(uMacro,q*2.3).r, g2=texture(uMacro,q.yx*5.1+.3).g, bahn=step(.5,fract(o.x/1.9+.25)); vec3 gras=mix(vec3(.052,.140,.036),vec3(.115,.225,.062),g1*.65+g2*.45)*(.86+.18*bahn); gras=mix(gras,vec3(.15,.13,.055),smoothstep(.56,.80,m2.b*.5+m.g*.5)*.55);
+    alb=mix(stein,gras,gr); alb=mix(alb,vec3(.44,.41,.36)*(.8+.3*m2.r),kant); if(tun) alb=texture(uMap,uv).rgb*(.5+.35*m.r); rough=mix(.62-.25*br,.92,gr); nm.xy*=mix(.8,1.7,gr); spec=mix(.6,.25,gr); }
   #endif
   float mo=mold(vP,m2.b*.5+m3.g*.5); alb=mix(alb,vec3(.012,.011,.010),mo); rough=mix(rough,.35,mo); spec=mix(spec,1.2,mo);
   vec3 N=normalize(vec3(nm.x,sqrt(max(1.-dot(nm.xy,nm.xy),.05)),-nm.y));
@@ -205,6 +240,13 @@ void main(){
   alb*=.62+.3*m.r;
   #elif THEME==2
   spec=1.; alb*=.92+.1*m.r; float pc=poolSoft(q);
+  #elif THEME==4
+  // Der Himmel: gedruckte Wolken auf Leuchtplatten. Von unten echt, bis man die Fugen sieht
+  { vec2 o=q-vec2(25.2,24.); o-=uS*floor(o/uS+.5); vec4 a1=texture(uMacro,o*.0145+.13),a2=texture(uMacro,o.yx*.036+.4),a3=texture(uMacro,o*.11); float c=a1.r*.52+a2.g*.32+a3.b*.16; float w1=smoothstep(.36,.62,c), w2=smoothstep(.52,.72,a1.g*.55+a2.r*.45);
+    vec3 hi=mix(vec3(.47,.385,.485),vec3(.80,.625,.660),w1); hi=mix(hi,vec3(1.02,.90,.86),w2*w1*.85); hi*=.80+.34*a2.b; vec2 pp4=o/3.6; vec2 pz=abs(fract(pp4)-.5); float id4=hash12(floor(pp4)+17.); float fu=smoothstep(.4925,.4965,max(pz.x,pz.y)); hi*=1.+.07*(id4-.5); hi*=1.-.42*fu;
+    float an=uHof.x; if(id4>.972) an*=.10+.25*step(.3,sin(uTime*17.)*sin(uTime*7.3)); float dkl=mix(.52,1.,smoothstep(-19.,12.,o.y)); vec3 aus=vec3(.012,.011,.013)*(1.-.7*fu);
+    float kx=min(12.-abs(o.x),16.8-abs(o.y)); if(o.x<-6.&&o.y>8.4) kx=0.; else if(o.x<-6.) kx=min(kx,8.4-o.y); else if(o.y>8.4) kx=min(kx,o.x+6.); float strip=smoothstep(.74,.70,kx);
+    vec3 col=mix(aus,hi*1.12*dkl,an); col=mix(col,vec3(.055,.05,.055)*(.05+.6*an),strip); outC=vec4(fog(col,vP),1.); return; }
   #endif
   float mo=mold(vP,m.b*.5+texture(uMacro,q*60./uS).g*.5); alb=mix(alb,vec3(.012,.011,.010),mo);
   vec3 N=normalize(vec3(nm.x,-sqrt(max(1.-dot(nm.xy,nm.xy),.05)),-nm.y));
@@ -319,7 +361,7 @@ export class Materials {
   world(theme) { // {wall:{map,nrm,scale,theme}, floor, ceil}
     const t = this.tex, v = (x) => ({ value: x }), o = {}, f = (n) => Number(n).toFixed(4);
     const wc = v(new V3(...(theme.wallCol || [1, 1, 1]))), fc = v(new V3(...(theme.floorCol || [1, 1, 1])));
-    const nl = v([...Array(8)].map(() => new V4())); this.noLine = nl.value; const dec = 'uniform vec3 uWallCol,uFloorCol; uniform float uFloorLines; uniform vec4 uNoLine[8];\n';
+    const nl = v([...Array(8)].map(() => new V4())); this.noLine = nl.value; const dec = 'uniform vec4 uLoch,uHof; uniform vec3 uWallCol,uFloorCol; uniform float uFloorLines; uniform vec4 uNoLine[8];\n';
     const ins = (s) => s.replace('void main(){', dec + 'void main(){');
     const ex = (k) => ({ uMap: v(t[theme[k].map]), uNrm: v(t[theme[k].map + '_n']), uWallCol: wc, uFloorCol: fc, uFloorLines: v(theme.lines ? 1 : 0), uNoLine: nl, uMissing: v(theme.missing || 0) });
     o.wall = this._raw(VERT, ins(WALL), ex('wall'), { THEME: theme.wall.t, WSCALE: f(theme.wall.s) });

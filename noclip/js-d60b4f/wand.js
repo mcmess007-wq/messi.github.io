@@ -4,7 +4,7 @@ import { asset } from './gfx.js';
 import { txt } from './text.js';
 // Ebene -> [Bild in assets/wand, Schreibzeug (CSS-Klasse), Gekritzel am Rand]
 const ORTE = {
-  home: ['home', 'stift', 'hier wohnt keiner mehr'], 0: ['level0', 'stift', 'ich war schon mal hier'], 1: ['garage', 'kreide', 'sie lächeln'], 2: ['pool', 'edding', 'das Wasser schaut zurück'], 3: ['tunnel', 'kratz', 'immer weiter nach unten'],
+  home: ['home', 'stift', 'hier wohnt keiner mehr'], 0: ['level0', 'stift', 'ich war schon mal hier'], 1: ['garage', 'kreide', 'sie lächeln'], 2: ['pool', 'edding', 'das Wasser schaut zurück'], 3: ['tunnel', 'kratz', 'immer weiter nach unten'], 188: ['hof', 'stift', 'zähl nicht die Fenster'], 999: ['klinik', 'edding', 'nicht stehen bleiben'],
 };
 export const ort = (id) => ORTE[id] || ORTE[0];
 export class Wand {
@@ -22,7 +22,7 @@ export class Wand {
   vor(id) { const u = asset(`assets/wand/${ort(id)[0]}.webp`); if (this.u !== u) { this.u = u; this.im = new Image(); this.im.src = u; } return u; }
   // Vor jedem Aufschlagen: Wand, Schreibzeug, und ob daneben das Spiel weiterläuft
   an() {
-    const g = this.g, menu = g.state === 'menu', id = menu ? 0 : g.level?.id, neu = !this.offen(), C = this.pan.classList; C.remove('stift', 'kreide', 'edding', 'kratz'); C.add('wand', ort(id)[1]); C.toggle('spiel', !menu); C.toggle('neben', !menu && !!g.mp.an);
+    const g = this.g, menu = g.state === 'menu', id = menu ? 0 : g.level?.id, neu = !this.offen(), C = this.pan.classList; C.remove('stift', 'kreide', 'edding', 'kratz'); C.add('wand', ort(id)[1]); C.toggle('spiel', !menu); C.toggle('neben', g.state === 'pause' && !!g.mp.an);
     if (!menu) { this.bild.style.backgroundImage = `url("${this.vor(id)}")`; this.regler(); if (neu) this.rausch(); } return neu;
   }
   offen() { return this.pan.classList.contains('on') && this.pan.classList.contains('wand'); }
