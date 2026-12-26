@@ -52,14 +52,14 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--gelb);outline-o
 .lang button:nth-child(odd){transform:rotate(-1.1deg)}.lang button:nth-child(even){transform:rotate(.7deg)}.fs{transform:rotate(-.5deg)}.fs+.fs{transform:rotate(1deg)}.fs[hidden]{display:none}.fs[disabled]{opacity:.5}
 .lang button:hover,.fs:hover{background:linear-gradient(#5a554d,#3a352f 42%,#29251f)}
 .lang button[aria-pressed=true]{color:#2a1c02;text-shadow:none;background:linear-gradient(#ffe974,#f4cc26 42%,#dcae0c)}
-body:has(#pan.on) #menu{visibility:hidden}
+body:has(#pan.on) #menu{visibility:hidden}#menu :is(.top,.foot){transition:opacity .22s,visibility .22s}body:has(#pan:is(.on,.weg)) #menu :is(.top,.foot){opacity:0}
 /* Pause: Platz für den Vollbild-Knopf oben rechts. Schmal steht er über dem Zettel, flach und quer daneben */
 #pan .top{z-index:3}.pan .sp{margin-top:20px;opacity:.75}body:has(#pan.on) :is(#hud,#touch){visibility:hidden}
 @media (max-width:1110px){#pan:has(.top){padding-top:70px}#pan:has(.top) .pan{max-height:calc(100vh - 88px)}}
 @media (max-width:1110px) and (max-height:640px) and (orientation:landscape){#pan:has(.top){padding:0 200px 0 0}#pan:has(.top) .pan{width:min(700px,100vw - 280px);max-height:95vh}}
 @media (max-height:385px){.pan .sp{display:none}}
 /* Zettel: im Menü mit Klebestreifen auf der Tapete, im Spiel über dem Bild */
-#pan{background:rgba(8,6,0,.5)}#menu.on~#pan{background:none}
+#pan.weg{display:flex;pointer-events:none}#pan.weg *{pointer-events:none}#pan{transform-origin:0 0;background:rgba(8,6,0,.5)}#menu.on~#pan,#pan.weg{background:none}
 .blatt{position:relative;margin:auto}
 #pan .blatt::before,#pan .blatt::after{content:"";position:absolute;z-index:2;top:-9px;width:112px;height:32px;pointer-events:none;background:linear-gradient(90deg,rgba(214,186,112,.25),rgba(232,211,146,.72) 9%,rgba(240,223,168,.62) 50%,rgba(232,211,146,.72) 91%,rgba(214,186,112,.25));box-shadow:0 1px 3px rgba(60,38,0,.28)}
 #pan .blatt::before{left:-40px;transform:rotate(-37deg)}#pan .blatt::after{right:-40px;transform:rotate(35deg)}
@@ -254,6 +254,6 @@ canvas.plan,.paper canvas,#book canvas{display:block;width:100%;height:auto}
 </div>
 <script>addEventListener('error',function(e){if(e.target&&e.target.tagName==='SCRIPT')document.getElementById('lt').textContent='The tape is stuck. Please reload the page.'},true)</script>
 <script>window.__ASSETS={"assets/voices.json":"assets/voices-bac691.json","assets/pack/index.json":"assets/pack/index-1d4b06.json","assets/pack/s0.mp3":"assets/pack/s0-244a13.mp3","assets/pack/s1.mp3":"assets/pack/s1-1d7734.mp3","assets/pack/s2.mp3":"assets/pack/s2-894db9.mp3","assets/pack/s3.mp3":"assets/pack/s3-421c76.mp3","assets/pack/s4.mp3":"assets/pack/s4-08c402.mp3","assets/pack/s5.mp3":"assets/pack/s5-a758d6.mp3","assets/pack/s6.mp3":"assets/pack/s6-6af75d.mp3","assets/pack/v_en.mp3":"assets/pack/v_en-9f37db.mp3","assets/pack/v_de.mp3":"assets/pack/v_de-4c2469.mp3","assets/wand/foto1.webp":"assets/wand/foto1-2d6921.webp","assets/wand/foto2.webp":"assets/wand/foto2-08a8b0.webp","assets/wand/foto3.webp":"assets/wand/foto3-61398f.webp","assets/wand/foto4.webp":"assets/wand/foto4-7960a3.webp","assets/wand/foto5.webp":"assets/wand/foto5-997c1e.webp","assets/wand/foto6.webp":"assets/wand/foto6-f97051.webp","assets/wand/foto7.webp":"assets/wand/foto7-f6e879.webp","assets/wand/garage.webp":"assets/wand/garage-a558dc.webp","assets/wand/hof.webp":"assets/wand/hof-d1cfed.webp","assets/wand/home.webp":"assets/wand/home-5aa0bc.webp","assets/wand/klinik.webp":"assets/wand/klinik-bfd3f7.webp","assets/wand/level0.webp":"assets/wand/level0-82b3e2.webp","assets/wand/pool.webp":"assets/wand/pool-6610ca.webp","assets/wand/tunnel.webp":"assets/wand/tunnel-58fd9b.webp"}</script>
-<script type="module" src="js-d60b4f/main.js"></script>
+<script type="module" src="js-d10ed7/main.js"></script>
 </body>
 </html>
