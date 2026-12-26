@@ -5,7 +5,7 @@ import { Netz, neuerCode, sauber, nameOk, takt } from './netz.js';
 import { Freund } from './freund.js';
 import { txt, levelName } from './text.js';
 const V = THREE.Vector3, r2 = (v) => Math.round(v * 100) / 100, zahl = (v, d = 0) => (Number.isFinite(v) ? v : d), dreh = (a) => a - Math.PI * 2 * Math.round(a / (Math.PI * 2));
-export const VERSION = '1', WEB = 'https://mcmess007-wq.github.io/noclip/';
+export const VERSION = '2', WEB = 'https://mcmess007-wq.github.io/messi.github.io/noclip/';
 const RUHIG = ['roam', 'alert', 'search'], RUHIGW = ['lurk', 'hunt', 'peek', 'crawl'], MERKEN = new Set(['adv', 'nimm', 'kasten', 'hebel', 'zu', 'dampf', 'sort', 'frei', 'tuer']);
 
 export class Koop {
@@ -49,7 +49,7 @@ export class Koop {
     const g = this.g, p = g.player; this.an = true; this.next = null; this.da.clear(); g.save.stats.runs = (g.save.stats.runs || 0) + 1; g.diffId = m.diff; g.setDiff(m.diff); g.digits = Array.isArray(m.dg) ? m.dg.map(Number) : []; g.inv = { notes: [], tape: Array.isArray(m.inv?.tape) ? m.inv.tape.map(Number) : [], seen: [] }; g.playT = zahl(m.playT); g.tries = 1; g.flg = { sprung: 1 }; g.newSt = []; g.mercy = 0;
     const n = m.lvl === 'home' || (m.lvl === 0 && !m.stage) ? 0 : 1; Object.assign(p, { bat: 100, batts: n, water: n, bottles: n, sanity: 100, flash: false, zoom: 0, fuses: 0 }); this.setz(m); g.ui.raumZu?.(); g.enter(m.lvl, m.seed, true, zahl(m.stage));
   }
-  setz(m) { this.E = m.E; this.log = Array.isArray(m.log) ? m.log : []; this.stau = this.log.map((o) => ({ ...o, E: m.E, still: 1 })); this.x = m.x || null; this.spaet = !!m.spaet; this.wer = m.wer || null; this.mN = zahl(m.mN); this.snap = null; this.hier = null; this.wt = {}; this.auf1 = false; this.zu2 = 0; this.gelost = false; this.lief = false; }
+  setz(m) { this.E = m.E; if (this.next && this.next.E <= m.E) this.next = null; /* sonst lädt weiter() dieselbe Ebene noch einmal */ this.log = Array.isArray(m.log) ? m.log : []; this.stau = this.log.map((o) => ({ ...o, E: m.E, still: 1 })); this.x = m.x || null; this.spaet = !!m.spaet; this.wer = m.wer || null; this.mN = zahl(m.mN); this.snap = null; this.hier = null; this.wt = {}; this.auf1 = false; this.zu2 = 0; this.gelost = false; this.lief = false; }
   // nächste Ebene: Der Gastgeber würfelt sie, alle anderen warten auf seine Zahl
   async weiter(id) { const g = this.g, E = this.E; g.state = 'load'; g.digits = []; g.ui.black(1); const t0 = performance.now(); while (this.an && this.E === E) { if (this.host && !this.next) { const m = { E: E + 1, lvl: id, seed: (Math.random() * 1e9) | 0, diff: g.diffId, stage: 0 }; this.next = m; this.n.send('los', m); } if (this.next) { this.rueber(this.next); return; } if (performance.now() - t0 > 900) g.ui.title('', txt('Warte auf {0}', this.name(this.n.hostId))); await new Promise((r) => setTimeout(r, 80)); } }
   rueber(m) { this.setz(m); this.g.digits = []; this.g.enter(m.lvl, m.seed, false, zahl(m.stage)); }
