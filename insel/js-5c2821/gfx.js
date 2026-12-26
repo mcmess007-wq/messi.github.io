@@ -4,10 +4,10 @@ import { HEAD, SKY, SHADOW, LIGHT, NMAP, VPROJ, WIND, FOUT, NPL, NBEND } from '.
 import { clamp } from './util.js';
 
 export const QUALITY = {
-  low: { px: 700 * 394, sh: 768, shn: 2, vol: 0, gr: 12, gd: .38, veg: .6, far: .7, tex: 's', water: 0, aniso: 2, every: 3 },
-  mid: { px: 1040 * 585, sh: 1024, shn: 3, vol: 6, vr: 4, gr: 16, gd: .6, veg: .85, far: .85, tex: 's', water: 1, aniso: 4, every: 3 },
-  high: { px: 1440 * 810, sh: 1536, shn: 5, vol: 10, vr: 3, gr: 24, gd: .9, veg: 1, far: 1, tex: 'l', water: 2, aniso: 8, every: 2 },
-  ultra: { px: 2048 * 1152, sh: 2048, shn: 8, vol: 16, vr: 2, gr: 34, gd: 1.25, veg: 1.2, far: 1.3, tex: 'l', water: 2, aniso: 16, every: 1 },
+  low: { px: 864 * 486, sh: 768, shn: 2, vol: 0, gr: 12, gd: .38, veg: .6, far: .7, tex: 's', water: 0, aniso: 2, every: 3 },
+  mid: { px: 1280 * 720, sh: 1024, shn: 3, vol: 6, vr: 4, gr: 16, gd: .6, veg: .85, far: .85, tex: 's', water: 1, aniso: 4, every: 3 },
+  high: { px: 1600 * 900, sh: 1536, shn: 4, vol: 8, vr: 4, gr: 24, gd: .9, veg: 1, far: 1, tex: 'l', water: 2, aniso: 8, every: 2 },
+  ultra: { px: 2048 * 1152, sh: 2048, shn: 6, vol: 12, vr: 4, gr: 28, gd: 1.1, veg: 1.1, far: 1.15, tex: 'l', water: 2, aniso: 16, every: 2 },
 };
 const v3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), v4 = (x = 0, y = 0, z = 0, w = 0) => new THREE.Vector4(x, y, z, w);
 export function makeUniforms() {
@@ -59,6 +59,8 @@ export class Gfx {
           for(int k = 0; k < ${NPL}; k++){ float R = uPL[k].w; if(R <= 0.) continue; vec3 b = uPL[k].xyz - X; float r2 = dot(b, b); if(r2 < R*R){ float g = 1.-r2/(R*R); e += uPC[k]*g*g/(r2 + 1.2)*.05; } }
           s += e*de*dt; }
         oC = vec4(s, L); }`, { ...U, tD: u(null), uInvVP: u(this.iVP), uVol: u(v4(.02, 60, 1, 0)) }, { VN: Math.max(1, this.q.vol), SHN: 1 });
+    // Lichtstrahlen glätten: Sie werden klein und mit Rauschmuster gerechnet. Ohne diesen Schritt sieht man das Muster als Netz im Bild, je kleiner das Bild, desto gröber
+    this.pGl = new Pass(/* glsl */`uniform sampler2D tC; void main(){ ivec2 I = ivec2(gl_FragCoord.xy), S = textureSize(tC, 0) - 1; float L = texelFetch(tC, I, 0).a; vec3 s = vec3(0.); float w = 0.; for(int y = -2; y <= 2; y++) for(int x = -2; x <= 2; x++){ vec4 q = texelFetch(tC, clamp(I + ivec2(x, y), ivec2(0), S), 0); float k = 1./(.06 + abs(q.a - L)/max(L, .1)); s += q.rgb*k; w += k; } oC = vec4(s/w, L); }`, { tC: u(null) });
     // Zeitliche Kantenglättung
     this.pTaa = new Pass(/* glsl */`
       uniform sampler2D tC, tH, tD, tV; uniform mat4 uInvVP, uPrevVP; uniform vec2 uPx, uVpx; uniform vec4 uK; uniform float uFr, uVk; uniform mat4 uVM; uniform vec3 uCp;
@@ -68,9 +70,9 @@ export class Gfx {
       vec3 hist(vec2 uv){ vec2 s = 1./uPx, p = uv*s, c = floor(p - .5) + .5, f = p - c; vec2 w0 = f*(-.5 + f*(1. - .5*f)), w1 = 1. + f*f*(-2.5 + 1.5*f), w2 = f*(.5 + f*(2. - 1.5*f)), w3 = f*f*(-.5 + .5*f), w12 = w1 + w2; vec2 a = (c - 1.)*uPx, b = (c + 2.)*uPx, m = (c + w2/w12)*uPx;
         vec4 r = vec4(texture(tH, vec2(m.x, a.y)).rgb, 1.)*(w12.x*w0.y) + vec4(texture(tH, vec2(a.x, m.y)).rgb, 1.)*(w0.x*w12.y) + vec4(texture(tH, m).rgb, 1.)*(w12.x*w12.y) + vec4(texture(tH, vec2(b.x, m.y)).rgb, 1.)*(w3.x*w12.y) + vec4(texture(tH, vec2(m.x, b.y)).rgb, 1.)*(w12.x*w3.y); return max(r.rgb/r.a, 0.); }
       void main(){ ivec2 I = ivec2(gl_FragCoord.xy), S = textureSize(tC, 0) - 1; vec4 c0 = texelFetch(tC, I, 0); vec3 vol = vec3(0.);
-        if(uK.z > .5){ float z0 = texelFetch(tD, I, 0).r; vec4 w4 = uInvVP*vec4(vUv*2.-1., z0*2.-1., 1.); float L = min(length(w4.xyz/w4.w - uCp), uK.w); vec2 g = vUv/uVpx - .5 + vec2(ign(gl_FragCoord.xy + uFr*3.7), ign(gl_FragCoord.yx + uFr*2.3 + 31.)) - .5; ivec2 b0 = ivec2(floor(g)), S2 = textureSize(tV, 0) - 1; vec2 f = fract(g); float sw = 0.; for(int i = 0; i < 4; i++){ ivec2 o = ivec2(i & 1, i >> 1); vec4 q = texelFetch(tV, clamp(b0 + o, ivec2(0), S2), 0); float w = (o.x == 1 ? f.x : 1.-f.x)*(o.y == 1 ? f.y : 1.-f.y)/(.02 + abs(q.a - L)/L) + 1e-5; vol += q.rgb*w; sw += w; } vol /= sw; }
+        if(uK.z > .5){ float z0 = texelFetch(tD, I, 0).r; vec4 w4 = uInvVP*vec4(vUv*2.-1., z0*2.-1., 1.); float L = min(length(w4.xyz/w4.w - uCp), uK.w); vec2 g = vUv/uVpx - .5; ivec2 b0 = ivec2(floor(g)), S2 = textureSize(tV, 0) - 1; vec2 f = fract(g); float sw = 0.; for(int i = 0; i < 4; i++){ ivec2 o = ivec2(i & 1, i >> 1); vec4 q = texelFetch(tV, clamp(b0 + o, ivec2(0), S2), 0); float w = (o.x == 1 ? f.x : 1.-f.x)*(o.y == 1 ? f.y : 1.-f.y)/(.02 + abs(q.a - L)/L) + 1e-5; vol += q.rgb*w; sw += w; } vol /= sw; }
         vec3 m1 = vec3(0.), m2 = m1; float z = 1.; ivec2 bi = I; float ws = 0., al = c0.a; vec3 cc = vec3(0.);
-        for(int y = -1; y <= 1; y++) for(int x = -1; x <= 1; x++){ ivec2 J = clamp(I + ivec2(x, y), ivec2(0), S); vec4 c = texelFetch(tC, J, 0); al = max(al, c.a); vec3 q = c.rgb + vol; q = Y(q/(1. + dot(q, vec3(.3)))); float w = (x == 0 && y == 0) ? 1. : (x == 0 || y == 0) ? .42 : .18; cc += q*w; ws += w; m1 += q; m2 += q*q; float d = texelFetch(tD, J, 0).r; if(d < z){ z = d; bi = J; } }
+        for(int y = -1; y <= 1; y++) for(int x = -1; x <= 1; x++){ ivec2 J = clamp(I + ivec2(x, y), ivec2(0), S); vec4 c = texelFetch(tC, J, 0); al = max(al, c.a); vec3 q = c.rgb + vol; q = Y(q/(1. + dot(q, vec3(.3)))); float w = (x == 0 && y == 0) ? 1. : (x == 0 || y == 0) ? .20 : .05; cc += q*w; ws += w; m1 += q; m2 += q*q; float d = texelFetch(tD, J, 0).r; if(d < z){ z = d; bi = J; } }
         cc /= ws; m1 /= 9.; vec3 sg = sqrt(max(m2/9. - m1*m1, 0.)); vec2 uv = vUv; vec2 puv = uv;
         if(z > .02){ vec4 p = uInvVP*vec4(uv*2.-1., z*2.-1., 1.); p /= p.w; vec4 q = uPrevVP*vec4(p.xyz, 1.); puv = q.xy/q.w*.5 + .5; }
         else if(uVk > .5){ vec4 p = uInvVP*vec4(uv*2.-1., z*100.-1., 1.); p /= p.w; vec4 q = uPrevVP*(uVM*vec4(p.xyz, 1.)); puv = q.xy/q.w*.5 + .5; }
@@ -86,9 +88,12 @@ export class Gfx {
       vec3 aces(vec3 v){ v = mat3(.59719, .076, .0284, .35458, .90834, .13383, .04823, .01566, .83777)*v; vec3 a = v*(v + .0245786) - .000090537, b = v*(.983729*v + .432951) + .238081; v = a/b; return mat3(1.60475, -.10208, -.00327, -.53108, 1.10813, -.07276, -.07367, -.00605, 1.07602)*v; }
       float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233)))*43758.5453); }
       vec3 S(vec2 u){ return texture(tC, u).rgb; }
+      // Scharf vergrößern (Catmull-Rom): Das Bild wird kleiner gerechnet als der Bildschirm ist
+      vec3 G(vec2 uv){ vec2 p = uv/uPx, c = floor(p - .5) + .5, f = p - c; vec2 w0 = f*(-.5 + f*(1. - .5*f)), w1 = 1. + f*f*(-2.5 + 1.5*f), w2 = f*(.5 + f*(2. - 1.5*f)), w3 = f*f*(-.5 + .5*f), w12 = w1 + w2; vec2 a = (c - 1.)*uPx, b = (c + 2.)*uPx, m = (c + w2/w12)*uPx;
+        vec4 r = vec4(S(vec2(m.x, a.y)), 1.)*(w12.x*w0.y) + vec4(S(vec2(a.x, m.y)), 1.)*(w0.x*w12.y) + vec4(S(m), 1.)*(w12.x*w12.y) + vec4(S(vec2(b.x, m.y)), 1.)*(w3.x*w12.y) + vec4(S(vec2(m.x, b.y)), 1.)*(w12.x*w3.y); return max(r.rgb/r.a, 0.); }
       void main(){ vec2 uv = vUv, q = uv - .5; float r2 = dot(q*vec2(uAsp, 1.), q*vec2(uAsp, 1.)); vec3 c;
         if(uBl.x > .002){ c = vec3(0.); for(int i = 0; i < 12; i++){ float a = float(i)*2.4, r = sqrt(float(i) + .5)*uBl.x*.012; c += S(uv + vec2(cos(a)/uAsp, sin(a))*r); } c /= 12.; }
-        else { c = S(uv); vec3 n = S(uv + vec2(uPx.x, 0.)), s = S(uv - vec2(uPx.x, 0.)), e = S(uv + vec2(0., uPx.y)), w = S(uv - vec2(0., uPx.y)); vec3 lo = min(c, min(min(n, s), min(e, w))), hi = max(c, max(max(n, s), max(e, w))); c = clamp(c + (c*4. - n - s - e - w)*uF.w, lo*.85, hi*1.12); }
+        else { c = G(uv); vec3 n = S(uv + vec2(uPx.x, 0.)), s = S(uv - vec2(uPx.x, 0.)), e = S(uv + vec2(0., uPx.y)), w = S(uv - vec2(0., uPx.y)); vec3 lo = min(c, min(min(n, s), min(e, w))), hi = max(c, max(max(n, s), max(e, w))); c = clamp(c + (c*4. - n - s - e - w)*uF.w, lo*.85, hi*1.12); }
         float ab = uA.w*(.4 + r2*2.); if(ab > .0005){ c.r = S(uv + q*ab).r; c.b = S(uv - q*ab).b; }
         c += texture(tR, uv).rgb; vec3 b = texture(tB, uv).rgb; c = mix(c, b*uF.z, uA.x); c *= uE.x*uGain; c *= 1. - uA.y*smoothstep(.12, 1.05, r2*1.25); c = aces(c*1.65); c = clamp(c, 0., 1.);
         float l = dot(c, vec3(.2126, .7152, .0722)); c = mix(vec3(l), c, uE.y); c = pow(max(c, 0.), vec3(1./2.2)); c = mix(vec3(.5), c, uE.z); c *= uTint; 
@@ -98,9 +103,9 @@ export class Gfx {
     this.blk = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1); this.blk.needsUpdate = true;
   }
   resize(w, h) {
-    this.cw = w; this.ch = h; const a = w / h, px = Math.min(this.q.px * this.scale, w * h); const ih = Math.round(Math.sqrt(px / a)), iw = Math.round(ih * a); this.r.setSize(w, h, false); this.iw = iw; this.ih = ih; for (const t of [this.main, ...(this.H || []), ...(this.B || []), ...(this.BU || []), this.V, this.RY]) { t?.depthTexture?.dispose(); t?.dispose(); }
+    this.cw = w; this.ch = h; const a = w / h, px = Math.min(this.q.px * this.scale * (this.klein ??= matchMedia('(pointer: coarse)').matches ? .72 : 1) /* Handys: kleines Display, da reicht weniger */, w * h); const ih = Math.round(Math.sqrt(px / a)), iw = Math.round(ih * a); this.r.setSize(w, h, false); this.iw = iw; this.ih = ih; for (const t of [this.main, ...(this.H || []), ...(this.B || []), ...(this.BU || []), this.V, this.V2, this.RY]) { t?.depthTexture?.dispose(); t?.dispose(); }
     this.main = rt(iw, ih, { depthBuffer: true, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }); const d = this.main.depthTexture = new THREE.DepthTexture(iw, ih, THREE.UnsignedIntType); d.minFilter = d.magFilter = THREE.NearestFilter;
-    this.H = [rt(iw, ih), rt(iw, ih)]; this.B = []; this.BU = []; let x = iw, y = ih; for (let i = 0; i < 6 && Math.min(x, y) > 12; i++) { x = Math.ceil(x / 2); y = Math.ceil(y / 2); this.B.push(rt(x, y)); this.BU.push(rt(x, y)); } const vr = this.q.vr || 4; this.V = rt(iw / vr, ih / vr); this.RY = rt(iw / 4, ih / 4); this.camera.aspect = a; this.camera.updateProjectionMatrix(); this.U.uRes.value.set(iw, ih); this.fresh = 2;
+    this.H = [rt(iw, ih), rt(iw, ih)]; this.B = []; this.BU = []; let x = iw, y = ih; for (let i = 0; i < 6 && Math.min(x, y) > 12; i++) { x = Math.ceil(x / 2); y = Math.ceil(y / 2); this.B.push(rt(x, y)); this.BU.push(rt(x, y)); } const vr = this.q.vr || 4; this.V = rt(iw / vr, ih / vr); this.V2 = rt(iw / vr, ih / vr); this.RY = rt(iw / 4, ih / 4); this.camera.aspect = a; this.camera.updateProjectionMatrix(); this.U.uRes.value.set(iw, ih); this.fresh = 2;
   }
   // Schattenkarte: Kaskade i um einen Punkt vor der Kamera
   _cascade(i, c) {
@@ -116,13 +121,13 @@ export class Gfx {
     const r = this.r, U = this.U, c = this.camera, K = this.look, F = this.pFin.u; r.info.reset(); this.frame++; const fr = this.frame % 64; U.uFrame.value = fr; U.uTime.value = t; this.scene.matrixWorldAutoUpdate = true; c.updateMatrixWorld(true); U.uCam.value.setFromMatrixPosition(c.matrixWorld); this.before?.(dt, t); this.scene.updateMatrixWorld(true); this.scene.matrixWorldAutoUpdate = false; this.shadows();
     c.updateProjectionMatrix(); const P = c.projectionMatrix; this.VP.multiplyMatrices(P, c.matrixWorldInverse); this.iVP.copy(this.VP).invert(); if (this.fresh) this.pVP.copy(this.VP); const j = HALT[fr % 8]; if (this.jit) { P.elements[8] += (j[0] - .5) * 2 / this.iw; P.elements[9] += (j[1] - .5) * 2 / this.ih; } c.projectionMatrixInverse.copy(P).invert();
     r.setRenderTarget(this.main); r.setClearColor(0, 0); r.clear(true, true, false); r.render(this.scene, c); const D = this.main.depthTexture; const vol = this.q.vol && K.vol > 0;
-    if (vol) { const V = this.pVol.u; V.tD.value = D; V.uVol.value.set(K.vol, K.volD ?? 60, K.volF ?? 1, 0); this.pVol.go(r, this.V); }
-    const T = this.pTaa.u; T.tC.value = this.main.texture; T.tH.value = this.H[0].texture; T.tD.value = D; T.tV.value = vol ? this.V.texture : this.blk; T.uPx.value.set(1 / this.iw, 1 / this.ih); T.uVpx.value.set(1 / this.V.width, 1 / this.V.height); T.uK.value.set(clamp(.075 + dt * 1.6, .09, .2), this.fresh || !this.jit ? 1 : 0, vol ? 1 : 0, K.volD ?? 60); { const o = this.viewO; if (o) { const M = this._vm ??= new THREE.Matrix4(); if (!this.fresh && this.vAlt) { T.uVM.value.copy(o.matrixWorld).invert().premultiply(M); T.uVk.value = 1; } else T.uVk.value = 0; M.copy(o.matrixWorld); this.vAlt = 1; } else { T.uVk.value = 0; this.vAlt = 0; } } this.pTaa.go(r, this.H[1]); this.H.reverse(); this.pVP.copy(this.VP); if (this.fresh) this.fresh--; const out = this.H[0];
+    if (vol) { const V = this.pVol.u; V.tD.value = D; V.uVol.value.set(K.vol, K.volD ?? 60, K.volF ?? 1, 0); this.pVol.go(r, this.V); this.pGl.u.tC.value = this.V.texture; this.pGl.go(r, this.V2); }
+    const T = this.pTaa.u; T.tC.value = this.main.texture; T.tH.value = this.H[0].texture; T.tD.value = D; T.tV.value = vol ? this.V2.texture : this.blk; T.uPx.value.set(1 / this.iw, 1 / this.ih); T.uVpx.value.set(1 / this.V.width, 1 / this.V.height); T.uK.value.set(clamp(.075 + dt * 1.6, .09, .2), this.fresh || !this.jit ? 1 : 0, vol ? 1 : 0, K.volD ?? 60); { const o = this.viewO; if (o) { const M = this._vm ??= new THREE.Matrix4(); if (!this.fresh && this.vAlt) { T.uVM.value.copy(o.matrixWorld).invert().premultiply(M); T.uVk.value = 1; } else T.uVk.value = 0; M.copy(o.matrixWorld); this.vAlt = 1; } else { T.uVk.value = 0; this.vAlt = 0; } } this.pTaa.go(r, this.H[1]); this.H.reverse(); this.pVP.copy(this.VP); if (this.fresh) this.fresh--; const out = this.H[0];
     // Bloom
     let src = out; this.B.forEach((b, i) => { const u = this.pDown.u; u.tC.value = src.texture; u.uPx.value.set(1 / src.width, 1 / src.height); u.uKa.value = i ? 0 : 1; this.pDown.go(r, b); src = b; }); let up = this.B[this.B.length - 1]; for (let i = this.B.length - 2; i >= 0; i--) { const u = this.pUp.u; u.tC.value = up.texture; u.tB.value = this.B[i].texture; u.uPx.value.set(1 / up.width, 1 / up.height); u.uW.value = .92; this.pUp.go(r, this.BU[i]); up = this.BU[i]; }
     // Strahlen um die Sonne
     let ray = 0; if (K.rays > .001) { const s = U.uGlowD.value, q = v4(s.x, s.y, s.z, 0).applyMatrix4(c.matrixWorldInverse); if (q.z < -.05) { q.w = 1; const w = v4(q.x, q.y, q.z, 0).applyMatrix4(P), x = w.x / w.w * .5 + .5, y = w.y / w.w * .5 + .5; ray = clamp(1.6 - Math.hypot(x - .5, y - .5) * 1.3) * clamp((-q.z - .05) * 4); if (ray > .01) { const u = this.pRay.u; u.tC.value = this.main.texture; u.tD.value = D; u.uS.value.set(x, y, K.rays * ray); this.pRay.go(r, this.RY); } else ray = 0; } }
-    F.tC.value = out.texture; F.tB.value = up.texture; F.tR.value = ray ? this.RY.texture : this.blk; F.uPx.value.set(1 / this.iw, 1 / this.ih); F.uA.value.set(K.bloom, K.vig, K.grain, K.ab); F.uE.value.set(K.exp * (K.auge ?? 1), K.sat, K.con, K.red); { let q = 0; for (let i = 0; i < this.B.length; i++) q += .92 ** i; F.uF.value.set(K.fade, K.flash, 1 / q, .10); } F.uGain.value.copy(K.gain).multiplyScalar(1); F.uTint.value.copy(K.tint); F.uT.value = t; F.uAsp.value = this.cw / this.ch; F.uLid.value = K.lid; F.uBl.value.set(K.blur, 0); this.pFin.go(r, null); U.uVF.value = 1;
+    F.tC.value = out.texture; F.tB.value = up.texture; F.tR.value = ray ? this.RY.texture : this.blk; F.uPx.value.set(1 / this.iw, 1 / this.ih); F.uA.value.set(K.bloom, K.vig, K.grain, K.ab); F.uE.value.set(K.exp * (K.auge ?? 1), K.sat, K.con, K.red); { let q = 0; for (let i = 0; i < this.B.length; i++) q += .92 ** i; F.uF.value.set(K.fade, K.flash, 1 / q, .22); } F.uGain.value.copy(K.gain).multiplyScalar(1); F.uTint.value.copy(K.tint); F.uT.value = t; F.uAsp.value = this.cw / this.ch; F.uLid.value = K.lid; F.uBl.value.set(K.blur, 0); this.pFin.go(r, null); U.uVF.value = 1;
   }
   cut() { this.fresh = 2; this.lastFar = -99; }
 }

@@ -5,7 +5,7 @@ import { Rig, skinGeo, skinMat } from './rig.js';
 import { Kit } from './kit.js';
 import { bauMat, bauGeo } from './bau.js';
 import { led } from './szene.js';
-const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), OY = -.17, OZ = .02, RAD = Math.PI / 180;
+const q2 = new THREE.Quaternion(), V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), OY = -.17, OZ = .02, RAD = Math.PI / 180;
 const FINGER = ['point', 'middle', 'ring', 'pink', 'thumb'];
 // Alle Angaben in Metern vor der Kamera: [rechts, hoch, vor]. K = als Kameraraum, L = zurück, M = im Raum der Arme (cm, um 180 Grad gedreht)
 const K = (p) => V(p[0], p[1], -p[2]), L = (v) => [v.x, v.y, -v.z];
@@ -32,15 +32,15 @@ const FORM = {
 // q = Abstand der Handfläche zum Griffpunkt (cm), x = feste Fingerwinkel; dazu Schulter sh und Ellbogen el (Kameraraum)
 export const HALT = {
   leer: {},
-  lampe: { o: [-.165, -.150, .47], v: [.10, .05, 1], h: [0, 1, 0], form: 'lampe', L: { g: [0, 0, -.022], a: [0, 0, 1], n: [.60, .80, 0], s: 48, q: 3.0 } },
+  lampe: { o: [-.165, -.150, .47], v: [.10, .05, 1], h: [0, 1, 0], form: 'lampe', L: { g: [0, 0, -.022], a: [0, 0, 1], n: [.60, .80, 0], s: 48, q: 3.0, x: { thumb: [0, 0, 0, .3] } } },
   funk: { o: [.165, -.150, .43], v: [-.14, -.22, 1], h: [-.10, .95, .22], form: 'funk', R: { g: [0, -.045, 0], a: [.10, 1, 0], n: [-.62, 0, -.78], s: 24, q: 4.0 } },
-  kokos: { o: [.175, -.150, .48], v: [0, 0, 1], h: [0, 1, 0], form: 'kokos', R: { g: [0, 0, 0], f: [-.55, .62, .55], n: [-.55, .30, .75], q: 8.2 } },
+  kokos: { o: [.175, -.150, .48], v: [0, 0, 1], h: [0, 1, 0], form: 'kokos', R: { g: [0, 0, 0], f: [-.55, .62, .55], n: [-.55, .30, .75], q: 9.2, x: { thumb: [0, .2, .2, 0] } } },
   dose: { o: [.175, -.165, .44], v: [-.3, .3, 1], h: [-.35, .55, -.75], form: 'dose', R: { g: [.05, 0, 0], a: [0, 0, 1], n: [-1, 0, 0], s: 20, q: 2.6 } },
   kanister: { o: [.21, -.095, .70], v: [.30, 0, -1], h: [-.03, 1, 0], om: [-.013, .446, 0], form: 'kanister', R: { g: [-.013, .446, 0], a: [1, 0, 0], n: [0, -1, 0], s: 10, q: 2.6 } },
   schachtel: { o: [0, -.150, .47], v: [0, .60, .80], h: [0, .80, -.60], form: 'schachtel', L: { g: [-.085, -.004, -.02], f: [.30, -.28, .9], n: [.8, .6, 0], q: 3.2 }, R: { g: [.085, -.004, -.02], f: [-.30, -.28, .9], n: [-.8, .6, 0], q: 3.2 } },
   motor: { o: [.02, -.745, .62], v: [.10, -.16, 1], h: [-.06, 1, .16], form: 'motor', R: { g: [.108, .515, -.07], f: [-.42, .30, .86], n: [-.62, -.78, 0], q: 2.4, sh: [.32, -.34, .16], el: [1, -.4, 0] }, L: { g: [-.108, .515, -.05], f: [.42, .30, .86], n: [.62, -.78, 0], q: 2.4, sh: [-.32, -.34, .16], el: [-1, -.4, 0] } },
   flinte: { o: [.180, -.180, .36], v: [-.26, .10, 1], h: [.24, 1, 0], R: { form: 'griffV', g: [0, -.004, .004], a: [0, .42, .9], n: [-.98, 0, .20], s: 26, q: 2.7, x: { point: [.42, .62, .42], thumb: [.40, .60, .65] }, sh: [.26, -.42, -.12], el: [.6, -1, -.1] }, L: { form: 'schaftV', g: [0, .026, .375], a: [0, 0, 1], n: [.42, .90, 0], s: 42, q: 3.2, sh: [-.22, -.42, .30], el: [-.2, -1, 0] } },
-  griff: { o: [.13, -.17, .50], v: [0, 0, 1], h: [0, 1, 0], form: 'stab', R: { g: [0, 0, 0], a: [-1, 0, 0], n: [0, -.5, .86], s: 8, q: 2.6 } },
+  griff: { o: [.13, -.17, .50], v: [0, 0, 1], h: [0, 1, 0], form: 'stab', R: { g: [0, 0, 0], a: [-1, 0, 0], n: [0, -.5, .86], s: 8, q: 2.6, x: { thumb: [.4, .5, .4, 0] } } },
   steuer: { R: { hand: { p: [.30, -.30, .20], T: [-.95, .10, .25], F: [.1, -.35, .9] }, k: 1, d: .9 } },
 };
 const SCHULTER = { L: [-.21, -.27, -.08], R: [.21, -.27, -.08] }, ELLB = { L: [-.75, -1, .1], R: [.75, -1, .1] };
@@ -58,7 +58,7 @@ export class Hands {
     for (const s of ['L', 'R']) {
       const w = P[ix[s + '_wrist']], g = (n) => P[ix[s + '_' + n]]; const F = V().subVectors(g('middle1'), w).normalize(), T = V().subVectors(g('point1'), g('pink1')); T.addScaledVector(F, -T.dot(F)).normalize(); const N = s === 'L' ? V().crossVectors(F, T) : V().crossVectors(T, F);
       const kette = (f, n) => [1, 2, 3].map((k) => { const d = V().subVectors(g(f + (k + 1)), g(f + k)).normalize(); return { i: ix[s + '_' + f + k], ax: V().crossVectors(d, n).normalize() }; });
-      const fing = {}; for (const f of FINGER) fing[f] = kette(f, f === 'thumb' ? N.clone().addScaledVector(T, -.7).normalize() : N); const X = V().crossVectors(T, F);
+      const fing = {}; for (const f of FINGER) fing[f] = kette(f, f === 'thumb' ? N.clone().addScaledVector(T, -.7).normalize() : N); { const D = fing.thumb, d = V().subVectors(g('thumb2'), g('thumb1')).normalize(); D[0].quer = V().crossVectors(d, D[0].ax).normalize(); } const X = V().crossVectors(T, F);
       const R = RUHE[s]; this.H[s] = { F, T, N, X, inv: new THREE.Matrix4().makeBasis(T, F, X).transpose(), fing, w, seite: s, grip: w.clone().addScaledVector(F, 8.2).addScaledVector(N, 2.6), cur: { p: [...R.p], T: [...R.T], F: [...R.F], fi: locker(.35, .3), sh: [...SCHULTER[s]], el: [...ELLB[s]] } };
     }
     // Gebaute Dinge: Taschenlampe, Pralinenschachtel, Feuerzeug, Griff des Anwerfseils
@@ -91,7 +91,7 @@ export class Hands {
   handZuDing(s, G) { const H = this.H[s], T = Md(G.T), F = Md(G.F), X = V().crossVectors(T, F), m = new THREE.Matrix4().makeBasis(T, F, X).multiply(H.inv), w = M(G.p); return (q) => { const v = q.clone().sub(H.w).applyMatrix4(m).add(w); return V(-v.x / 100, v.y / 100 + OY, -(v.z / 100 + OZ)); }; }
   schliess(s, G, sdf, fest, d) {
     const H = this.H[s], P = this.rig.P, zu = this.handZuDing(s, G), out = {}, Q = new THREE.Quaternion(); for (const f of FINGER) {
-      if (fest[f]) { out[f] = fest[f]; continue; } const C = H.fing[f], th = f === 'thumb', p = [P[C[0].i], P[C[1].i], P[C[2].i], P[C[2].i + 1]], rad = (th ? [1.0, .92, .80] : f === 'pink' ? [.80, .70, .62] : [.92, .82, .70]).map((x) => x * .01 * (d.dick ?? 1)), rate = th ? [.45, .8, 1] : [1, 1.25, .8], lim = th ? [.75, 1.0, 1.25] : [1.6, 1.85, 1.2], a = [0, 0, 0], v = V(), z = V(); if (!sdf) { out[f] = [0, 0, 0]; continue; }
+      if (fest[f]) { out[f] = fest[f]; continue; } if (f === 'thumb' && sdf) { out[f] = this.daumen(H, zu, sdf, d); continue; } const C = H.fing[f], th = f === 'thumb', p = [P[C[0].i], P[C[1].i], P[C[2].i], P[C[2].i + 1]], rad = (th ? [1.0, .92, .80] : f === 'pink' ? [.80, .70, .62] : [.92, .82, .70]).map((x) => x * .01 * (d.dick ?? 1)), rate = th ? [.45, .8, 1] : [1, 1.25, .8], lim = th ? [.75, 1.0, 1.25] : [1.6, 1.85, 1.2], a = [0, 0, 0], v = V(), z = V(); if (!sdf) { out[f] = [0, 0, 0]; continue; }
       // Glied i in der Haltung a: Punkte entlang des Knochens, kleinster Abstand zum Ding
       const lage = (q, i) => { v.copy(q); for (let k = i; k >= 0; k--) v.sub(p[k]).applyQuaternion(Q.setFromAxisAngle(C[k].ax, a[k])).add(p[k]); return v; };
       const ab = (i) => { let m = 1; for (let k = 1; k <= 5; k++) m = Math.min(m, sdf(zu(lage(z.lerpVectors(p[i], p[i + 1], k / 5), i).clone())) - rad[i]); return m; };
@@ -100,17 +100,31 @@ export class Hands {
     }
     return out;
   }
+  // Der Daumen legt sich seitlich an: Neben dem Beugen schwenkt er an der Wurzel (4. Zahl). Gesucht ist die Haltung, in der seine vorderen zwei Glieder
+  // außen auf dem Ding liegen und er dabei möglichst gestreckt bleibt. Nur beugen reicht nicht, dann greift er vorbei und rollt sich ein
+  daumen(H, zu, sdf, d) {
+    const P = this.rig.P, C = H.fing.thumb, p = [P[C[0].i], P[C[1].i], P[C[2].i], P[C[2].i + 1]], rad = [1.0, .92, .80].map((x) => x * .01 * (d.dick ?? 1)), Q = new THREE.Quaternion(), v = V(), z = V(), a = [0, 0, 0, 0];
+    const kost = () => {
+      let k = .10 * a[3] ** 2 + .06 * a[0] ** 2 + .05 * (a[1] - .15) ** 2 + .05 * (a[2] - .15) ** 2; for (let i = 0; i < 3; i++) for (let n = 1; n <= 4; n++) {
+        v.copy(z.lerpVectors(p[i], p[i + 1], n / 4)); for (let j = i; j >= 0; j--) { v.sub(p[j]).applyQuaternion(Q.setFromAxisAngle(C[j].ax, a[j])); if (!j) v.applyQuaternion(Q.setFromAxisAngle(C[0].quer, a[3])); v.add(p[j]); }
+        const g = (sdf(zu(v.clone())) - rad[i]) * 100; k += g < 0 ? g * g * (i ? 1.2 : .25) : i === 2 ? Math.min(g, 3) * .05 : i === 1 ? Math.min(g, 3) * .02 : 0;
+      } return k;
+    };
+    let b = null, bk = 1e9; const probe = (q) => { for (let i = 0; i < 4; i++) a[i] = clamp(q[i], [-.35, -.1, -.1, -.8][i], [.7, .75, .8, .8][i]); const k = kost(); if (k < bk) { bk = k; b = [...a]; } };
+    for (let s = -.8; s <= .81; s += .2) for (let i = -.3; i <= .61; i += .15) for (let j = 0; j <= .61; j += .2) probe([i, j, j * .8, s]);
+    for (const w of [.1, .05, .025]) for (let n = 0; n < 3; n++) for (let i = 0; i < 4; i++) for (const e of [-w, w]) { const q = [...b]; q[i] += e; probe(q); } return b;
+  }
   hold(n) { if (this.want !== n) this.want = n; }
   // kurze Bewegungen: name, Dauer
   play(n, d, o = {}) { this.act = { n, d, t: 0, ...o }; }
   // Griff im Raum des Dings + Lage des Dings → Haltung der Hand vor der Kamera
   an(G, p, q, u) { return { p: L(G.p.clone().applyQuaternion(q).add(p)), T: L(G.T.clone().applyQuaternion(q)), F: L(G.F.clone().applyQuaternion(q)), fi: G.fi, sh: G.sh, el: G.el, ...u }; }
-  setz(s, t, k) { const c = this.H[s].cur, d = this.dt, S = t.sh || SCHULTER[s], E = t.el || ELLB[s], q = k < 0 ? (a, b) => b : (a, b) => damp(a, b, k, d); for (let i = 0; i < 3; i++) { c.p[i] = q(c.p[i], t.p[i]); c.T[i] = q(c.T[i], t.T[i]); c.F[i] = q(c.F[i], t.F[i]); c.sh[i] = q(c.sh[i], S[i]); c.el[i] = q(c.el[i], E[i]); } const kf = k < 0 ? 22 : k; for (const f of FINGER) for (let i = 0; i < 3; i++) c.fi[f][i] = damp(c.fi[f][i], t.fi[f][i], kf, d); }
+  setz(s, t, k) { const c = this.H[s].cur, d = this.dt, S = t.sh || SCHULTER[s], E = t.el || ELLB[s], q = k < 0 ? (a, b) => b : (a, b) => damp(a, b, k, d); for (let i = 0; i < 3; i++) { c.p[i] = q(c.p[i], t.p[i]); c.T[i] = q(c.T[i], t.T[i]); c.F[i] = q(c.F[i], t.F[i]); c.sh[i] = q(c.sh[i], S[i]); c.el[i] = q(c.el[i], E[i]); } const kf = k < 0 ? 22 : k; for (const f of FINGER) for (let i = 0; i < (f === 'thumb' ? 4 : 3); i++) c.fi[f][i] = damp(c.fi[f][i] || 0, t.fi[f][i] || 0, kf, d); }
   loese(s) {
     const H = this.H[s], c = H.cur, rig = this.rig, T = Md(K(c.T)).normalize(), F = Md(K(c.F)); F.addScaledVector(T, -F.dot(T)).normalize(); const X = V().crossVectors(T, F), m = new THREE.Matrix4().makeBasis(T, F, X).multiply(H.inv), q = new THREE.Quaternion().setFromRotationMatrix(m), p = M(K(c.p)), E = rig.ik(s + '_arm', s + '_elbow', s + '_wrist', p, Md(K(c.el)), q, 1.3, M(K(c.sh)));
     // Unterarm mit der Hand mitdrehen (Elle und Speiche), sonst verdreht sich der Ärmel am Handgelenk
     const ib = rig.ix[s + '_elbow'], B = rig.M[ib], a = V().subVectors(p, E).normalize(), t0 = H.T.clone().transformDirection(B), t1 = T.clone(); t0.addScaledVector(a, -t0.dot(a)); t1.addScaledVector(a, -t1.dot(a)); if (t0.lengthSq() > 1e-4 && t1.lengthSq() > 1e-4) { t0.normalize(); t1.normalize(); const w = Math.atan2(V().crossVectors(t0, t1).dot(a), t0.dot(t1)) * .9; B.premultiply(new THREE.Matrix4().makeTranslation(E.x, E.y, E.z).multiply(new THREE.Matrix4().makeRotationAxis(a, w)).multiply(new THREE.Matrix4().makeTranslation(-E.x, -E.y, -E.z))); }
-    for (const f of FINGER) H.fing[f].forEach((j, i) => rig.rot(j.i, q.setFromAxisAngle(j.ax, c.fi[f][i])));
+    for (const f of FINGER) H.fing[f].forEach((j, i) => { q.setFromAxisAngle(j.ax, c.fi[f][i]); if (j.quer && c.fi[f][3]) q.premultiply(q2.setFromAxisAngle(j.quer, c.fi[f][3])); rig.rot(j.i, q); });
   }
   // Ding fest an der Hand: Lage des Dings aus der wirklichen Haltung der Hand (nach dem Strecken des Arms)
   haeng(s, O, G) { const H = this.H[s], c = H.cur, T = K(c.T).normalize(), F = K(c.F); F.addScaledVector(T, -F.dot(T)).normalize(); const q = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(T, F, V().crossVectors(T, F)).multiply(new THREE.Matrix4().makeBasis(G.T, G.F, V().crossVectors(G.T, G.F)).transpose())); const w = H.w.clone().applyMatrix4(this.rig.M[this.rig.ix[s + '_wrist']]); O.quaternion.copy(q); O.position.set(-w.x / 100, w.y / 100 + OY, -(w.z / 100 + OZ)).sub(G.p.clone().applyQuaternion(q)); }

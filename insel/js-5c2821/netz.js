@@ -62,12 +62,21 @@ export class Netz {
   }
   hallo() { this.hiT = 0; }
   hi(m) {
-    let p = this.peers.get(m.f); if (!p) { if (m.v !== this.o.version) { if (this.isHost) this.funk({ k: 'nein', w: 'alt' }, m.f); return; } if (this.peers.size + 1 >= MAX) { if (this.isHost) this.funk({ k: 'nein', w: 'voll' }, m.f); return; } p = { id: String(m.f).slice(0, 12), name: nameOk(m.a) || '?', t0: +m.t0 || 0, info: m.i || {}, last: performance.now(), raus: [], rn: 0, ack: 0, spaet: new Map(), rtt: 0 }; this.peers.set(m.f, p); this.hiT = 0; }
+    let p = this.peers.get(m.f); if (!p) { if (m.v !== this.o.version) { if (this.isHost) this.funk({ k: 'nein', w: 'alt' }, m.f); return; } if (this.peers.size + 1 >= MAX) { if (this.isHost) this.funk({ k: 'nein', w: 'voll' }, m.f); return; } p = { id: String(m.f).slice(0, 12), name: nameOk(m.a) || '?', t0: +m.t0 || 0, info: m.i || {}, last: performance.now(), raus: [], rn: 0, ack: 0, spaet: new Map(), rtt: 0, sid: this.sitzNr(), q: 0 }; this.peers.set(m.f, p); this.hiT = 0; }
     p.last = performance.now(); if (p.t0 !== +m.t0) p.t0 = +m.t0 || 0; const n = nameOk(m.a); if (n && n !== p.name) p.name = n; const j = JSON.stringify(m.i || {}); if (p.ij !== j) { p.ij = j; p.info = m.i || {}; this.ruf('liste'); }
+    const S = m.s?.[this.id]; if (Array.isArray(S)) this.sitzung(p, S[0]);
     // Beide haben sich gesehen: Verbindung aufbauen
     if (Array.isArray(m.p) && m.p.includes(this.id)) this.gesehen(p);
   }
   gesehen(p) { if (p.da) return; p.da = true; this.ruf('kommt', p, p.id); this.ruf('liste'); if (this.id < p.id) this.anruf(p); }
+
+  // Jede Seite zählt ihre Nachrichten je Sitzung. War ein Gerät kurz weg (Handy gesperrt, andere App, Funkloch), hat die Gegenseite es vergessen
+  // und fängt bei 1 an. Ohne Sitzungsnummer würden beide danach für immer aneinander vorbeireden.
+  // sid = meine Nummer für ihn, q = seine Nummer für mich, r = welche von meinen er kennt. Neuere Nummern sind größer
+  sitzNr() { return this.sidL = Math.max(Date.now(), (this.sidL || 0) + 1); }
+  sitzung(p, q) {
+    q = +q || 0; if (!q || q < p.q) return false; if (q > p.q) { const alt = p.q; p.q = q; if (alt) { p.ack = 0; p.spaet.clear(); if (p.raus.length < p.rn) { /* er hat schon Gelesenes vergessen: auch meine Zählung neu */ p.sid = this.sitzNr(); p.rn = 0; p.raus = []; p.vers = 0; p.neu = 0; this.pcZu(p); this.hiT = 0; if (p.da) { if (this.H.neu) this.ruf('neu', p, p.id); else { this.ruf('geht', p, p.id); this.ruf('kommt', p, p.id); } this.ruf('liste'); if (this.id < p.id) this.anruf(p); } } } } return true;
+  }
 
   // ---------- Direkte Verbindung ----------
   pc(p) {
@@ -80,18 +89,18 @@ export class Netz {
   async signal(t, d, p) { if (this.o.nurVermittler || typeof d !== 'string') return; try { if (t === '_o') { const { c } = this.pc(p); await c.setRemoteDescription({ type: 'offer', sdp: d }); await c.setLocalDescription(await c.createAnswer()); await this.sammeln(c); if (p.pc === c) this.send('_a', c.localDescription.sdp, p.id); } else if (p.pc?.signalingState === 'have-local-offer') await p.pc.setRemoteDescription({ type: 'answer', sdp: d }); } catch (e) { console.warn('Direkte Verbindung', e.message); } }
 
   // ---------- Senden und Empfangen ----------
-  roh(p, m, flink) { const d = flink ? p.u : p.r; if (p.offen && d?.readyState === 'open') { if (flink && d.bufferedAmount > 30000) return; try { d.send(JSON.stringify(m)); return; } catch (e) { /* gerade zugegangen */ } } if (this.an) this.funk(m, p.id); }
+  roh(p, m, flink) { if (m.k === 'e' || m.k === 'ok') m = { ...m, q: p.sid, r: p.q }; const d = flink ? p.u : p.r; if (p.offen && d?.readyState === 'open') { if (flink && d.bufferedAmount > 30000) return; try { d.send(JSON.stringify(m)); return; } catch (e) { /* gerade zugegangen */ } } if (this.an) this.funk(m, p.id); }
   send(t, d, an) { if (!this.an) return; for (const p of an ? [this.peers.get(an)] : [...this.peers.values()]) { if (!p?.da) continue; const m = { k: 'e', s: ++p.rn, t, d }; p.raus.push({ m, z: performance.now() }); this.roh(p, m); } }
-  flink(t, d) { if (!this.an) return; const now = performance.now(); let zahl = false; for (const p of this.peers.values()) { if (!p.da) continue; if (p.offen) this.roh(p, { k: 'u', t, d }, true); else zahl = true; } if (zahl && now - (this.flT || 0) > 180) { this.flT = now; this.funk({ k: 'u', t, d }); } }
+  flink(t, d) { if (!this.an) return; const now = performance.now(); let zahl = false; for (const p of this.peers.values()) { if (!p.da) continue; if (p.offen) this.roh(p, { k: 'u', t, d }, true); else zahl = true; } const F = this.flT ??= {}; /* je Art eigener Takt, sonst verdrängt die eine die andere und kommt nie an */ if (zahl && now - (F[t] || 0) > 180) { F[t] = now; this.funk({ k: 'u', t, d }); } }
   paket(p, m) {
-    p.last = performance.now(); if (m.k === 'e') { this.gesehen(p); const s = +m.s; if (s > p.ack && p.spaet.size < 600) p.spaet.set(s, m); while (p.spaet.has(p.ack + 1)) { const q = p.spaet.get(++p.ack); p.spaet.delete(p.ack); if (q.t === '_o' || q.t === '_a') this.signal(q.t, q.d, p); else if (typeof q.t === 'string') this.ruf(q.t, q.d, p.id); } p.quit = true; }
+    p.last = performance.now(); if ((m.k === 'e' || m.k === 'ok') && (!this.sitzung(p, m.q) || m.r && m.r !== p.sid)) return; if (m.k === 'e') { this.gesehen(p); const s = +m.s; if (s > p.ack && p.spaet.size < 600) p.spaet.set(s, m); while (p.spaet.has(p.ack + 1)) { const q = p.spaet.get(++p.ack); p.spaet.delete(p.ack); if (q.t === '_o' || q.t === '_a') this.signal(q.t, q.d, p); else if (typeof q.t === 'string') this.ruf(q.t, q.d, p.id); } p.quit = true; }
     else if (m.k === 'ok') { p.raus = p.raus.filter((q) => q.m.s > m.s); if (m.h) p.rtt = performance.now() - m.h; } else if (m.k === 'u') { if (typeof m.t === 'string') this.ruf(m.t, m.d, p.id); } else if (m.k === 'ade') this.weg(p);
   }
   weg(p) { if (this.peers.get(p.id) !== p) return; const h = this.hostId; this.pcZu(p); this.peers.delete(p.id); if (p.da) this.ruf('geht', p, p.id); this.ruf('liste'); if (h === p.id) this.ruf('host', this.hostId); }
   tick() {
     const n = performance.now(), l = n - this.uhr; this.uhr = n; if (!this.an) return;
     if (l > 11000 && this.peers.size) { this.t0 = Date.now(); for (const p of this.peers.values()) p.last = n; this.hiT = 0; this.ruf('wieder', l); } // Gerät hat geschlafen: hinten anstellen, der Stand der anderen gilt
-    if (n > (this.hiT || 0)) { this.hiT = n + (this.peers.size && [...this.peers.values()].every((p) => p.da) ? 3000 : 900); this.funk({ k: 'hi', a: this.name, t0: this.t0, i: this.info, v: this.o.version, p: [...this.peers.keys()] }); }
+    if (n > (this.hiT || 0)) { this.hiT = n + (this.peers.size && [...this.peers.values()].every((p) => p.da) ? 3000 : 900); this.funk({ k: 'hi', a: this.name, t0: this.t0, i: this.info, v: this.o.version, p: [...this.peers.keys()], s: Object.fromEntries([...this.peers.values()].map((p) => [p.id, [p.sid, p.q]])) }); }
     for (const p of [...this.peers.values()]) { if (n - p.last > 13000) { this.weg(p); continue; } if (p.quit) { p.quit = false; this.roh(p, { k: 'ok', s: p.ack }); } for (const q of p.raus) if (n - q.z > 1500) { q.z = n; this.roh(p, q.m); } if (this.id < p.id && p.da && (p.neu ? n > p.neu : !p.offen && p.vers < 5 && n - (p.rufZ || n) > 9000 * p.vers)) { p.neu = 0; this.anruf(p); } }
   }
   setInfo(i) { this.info = { ...this.info, ...i }; this.hiT = 0; this.ruf('liste'); }

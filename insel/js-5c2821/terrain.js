@@ -7,7 +7,7 @@ export class Terrain {
   constructor(gfx) { this.g = gfx; }
   async load(step) {
     const g = this.g, [W, h, w, s, n] = await Promise.all([json('assets/world/world.json'), image('assets/world/h.png'), image('assets/world/w.png'), image('assets/world/s.png'), image('assets/world/n.png')]); this.W = W; const N = this.N = W.n, M = this.M = W.m; this.C = W.c; const p = pixels(h), H = this.H = new Float32Array(N * N), path = this.path = new Uint8Array(N * N); for (let i = 0; i < N * N; i++) { H[i] = ((p[i * 4] << 8) | p[i * 4 + 1]) / 65535 * 96 - 24; path[i] = p[i * 4 + 2]; }
-    this.kurs = new Kurs(); this.kurs.forme(H, N, this.C, this.M);
+    this.kurs = new Kurs(); this.kurs.forme(H, N, this.C, this.M); this.bachbett(H);
     const q = pixels(w); this.kr = new Uint8Array(N * N); this.gr = new Uint8Array(N * N); this.hi = new Uint8Array(N * N); for (let i = 0; i < N * N; i++) { this.kr[i] = q[i * 4]; this.gr[i] = q[i * 4 + 1]; this.hi[i] = q[i * 4 + 2]; }
     const tx = (img, o = {}) => { const t = new THREE.Texture(img); t.flipY = false; t.generateMipmaps = !!o.mip; t.minFilter = o.mip ? THREE.LinearMipmapLinearFilter : THREE.LinearFilter; t.magFilter = THREE.LinearFilter; t.colorSpace = THREE.NoColorSpace; t.wrapS = t.wrapT = o.rep ? THREE.RepeatWrapping : THREE.ClampToEdgeWrapping; t.anisotropy = o.an || 1; t.needsUpdate = true; return t; };
     // Höhe als Kommazahl für den Vertex-Shader, r = Höhe, g = Weg
@@ -15,6 +15,17 @@ export class Terrain {
     const hb = new Uint8Array(N * N * 4); for (let i = 0; i < N * N; i++) { hb[i * 4] = p[i * 4 + 2]; const d = clamp((H[i] + 12) / 24) * 65535 | 0; hb[i * 4 + 1] = d >> 8; hb[i * 4 + 2] = clamp((H[i] + 6) / 12) * 255; hb[i * 4 + 3] = 255; } const lo = this.lo = new THREE.DataTexture(hb, N, N); lo.minFilter = lo.magFilter = THREE.LinearFilter; lo.needsUpdate = true; // g/b: Höhe grob für Wasser (weich gefiltert)
     const U = g.U; U.uWorld.value = tx(w); U.uMap.value = M; this.U = { uHt: { value: ht }, uLo: { value: lo }, uSp: { value: tx(s) }, uNr: { value: tx(n, { an: 4 }) }, uTc: { value: null }, uTn: { value: null }, uWet: { value: 0 } };
   }
+  // Bachbett unter die Wasserlinie graben: Der ebene Platz am Becken lag sonst höher als das Wasser, und der Bach verschwand im Kies.
+  // Oben an der Felswand dazu eine Quelle mit Rinne, aus der der Wasserfall kommt. bachY = Wasserspiegel je Punkt des Bachs
+  bachbett(H) {
+    const N = this.N, C = this.C, M = this.M, B = this.W.bach, Y = this.bachY = B.map((p) => { const k = clamp((Math.hypot(p[0] + 54, p[1] + 46) - 10) / 11); return 6.42 + (Math.min(p[2] - .16, 6.42) - 6.42) * k * k * (3 - 2 * k); }), F = this.fallO = { x: -54, z0: -61.2, z1: -59.4, y: 22.3 };
+    const um = (x0, z0, x1, z1, R, f) => { const a = Math.max(0, Math.floor((Math.min(x0, x1) - R + M / 2) / C)), b = Math.min(N - 1, Math.ceil((Math.max(x0, x1) + R + M / 2) / C)), c = Math.max(0, Math.floor((Math.min(z0, z1) - R + M / 2) / C)), d = Math.min(N - 1, Math.ceil((Math.max(z0, z1) + R + M / 2) / C)), ex = x1 - x0, ez = z1 - z0, l = ex * ex + ez * ez || 1; for (let j = c; j <= d; j++) for (let i = a; i <= b; i++) { const x = i * C - M / 2, z = j * C - M / 2, t = clamp(((x - x0) * ex + (z - z0) * ez) / l), q = Math.hypot(x - x0 - ex * t, z - z0 - ez * t); if (q < R) { const k = j * N + i; H[k] = Math.min(H[k], f(q, t)); } } };
+    const ss = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
+    for (let i = 1; i < B.length; i++) um(B[i - 1][0], B[i - 1][1], B[i][0], B[i][1], 6, (q, t) => Y[i - 1] + (Y[i] - Y[i - 1]) * t - .42 + ss(1.2, 3.4, q) * 1.0 + Math.max(0, q - 3.4) * .8);
+    um(F.x, F.z0, F.x, F.z1, 4.5, (q, t) => F.y - .45 - t * .25 + ss(.9, 2.3, q) * .9 + Math.max(0, q - 2.3) * .9);
+  }
+  // Steht hier Wasser aus Bach oder Wasserfall? Dort wächst nichts
+  nass(x, z, r = 1.9) { const F = this.fallO; if (Math.abs(x - F.x) < r + .5 && z > F.z0 - 2 && z < -51) return true; const B = this.W.bach; for (let i = 1; i < B.length; i++) { const [a, b] = B[i - 1], ex = B[i][0] - a, ez = B[i][1] - b, t = clamp(((x - a) * ex + (z - b) * ez) / (ex * ex + ez * ez)); if (Math.hypot(x - a - ex * t, z - b - ez * t) < r) return true; } return false; }
   // Höhe an einem Punkt (weich)
   h(x, z) { const N = this.N, a = clamp((x + this.M / 2) / this.C, 0, N - 1.001), b = clamp((z + this.M / 2) / this.C, 0, N - 1.001), i = a | 0, j = b | 0, u = a - i, v = b - j, H = this.H, k = j * N + i; return (H[k] * (1 - u) + H[k + 1] * u) * (1 - v) + (H[k + N] * (1 - u) + H[k + N + 1] * u) * v; }
   at(A, x, z) { const N = this.N, a = Math.round((x + this.M / 2) / this.C), b = Math.round((z + this.M / 2) / this.C); return a < 0 || b < 0 || a >= N || b >= N ? 0 : A[b * N + a] / 255; }

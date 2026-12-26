@@ -37,13 +37,13 @@ export class Figur extends Pilot {
   weg() { this.o.removeFromParent(); this.vi?.removeFromParent(); this.kuppel.removeFromParent(); }
 }
 export class Freund {
-  constructor(g, id, K) { this.g = g; this.id = id; this.K = K; this.x = this.z = this.y = this.w = this.n = 0; this.E = -1; this.s = 0; this.h = -1; this.c = 0; this.v = 0; this.zeit = 9; this.weg_ = 0; this.dabei = false; this.hand = ''; const T = this.tag = document.createElement('div'); T.className = 'nam'; K.dom.append(T); }
+  constructor(g, id, K) { this.g = g; this.id = id; this.K = K; this.x = this.z = this.y = this.w = this.n = 0; this.E = -1; this.s = 0; this.h = -1; this.c = 0; this.v = 0; this.zeit = 9; this.weg_ = 0; this.dabei = false; this.ko = 0; this.hand = ''; const T = this.tag = document.createElement('div'); T.className = 'nam'; K.dom.append(T); }
   get da() { return this.dabei && this.E === this.K.E && !!this.zi; }
   d(x, z) { return hyp(this.x - x, this.z - z); }
   bau() { const i = Math.max(0, this.K.n.alle.findIndex((p) => p.id === this.id)) % 6; this.fig = new Figur(this.g, this.g.pilotD, i); this.tag.style.setProperty('--f', FARBEN[i]); const g = this.g; this.li = { x: 0, y: -99, z: 0, c: [1, .93, .78], p: 1.5, r: 7, on: 0, k: 0, fl: 0 }; g.w.lamps.push(this.li); }
   neu(m) {
     const E = zahl(m.E, -1); if (E !== this.E) { this.E = E; this.neuDa = 1; } if (E !== this.K.E) return; this.zeit = 0; this.dabei = true; const x = zahl(m.x), z = zahl(m.z); if (this.neuDa || this.d(x, z) > 6) { this.x = x; this.z = z; this.y = zahl(m.y); this.w = zahl(m.w); this.neuDa = 0; }
-    this.zi = { x, z, y: zahl(m.y), w: zahl(m.w), n: zahl(m.n), c: zahl(m.c) }; this.lauf = !!m.r; this.l = !!m.l; this.h = zahl(m.h, -1); this.s = zahl(m.s); this.hand = typeof m.g === 'string' ? m.g : ''; this.sw = !!m.sw; this.o = !!m.o;
+    this.zi = { x, z, y: zahl(m.y), w: zahl(m.w), n: zahl(m.n), c: zahl(m.c) }; this.lauf = !!m.r; this.l = !!m.l; this.h = zahl(m.h, -1); this.s = zahl(m.s); this.hand = typeof m.g === 'string' ? m.g : ''; this.sw = !!m.sw; this.o = !!m.o; this.ko = clamp(zahl(m.ko), 0, 99);
   }
   // Wie es ihn erwischt hat, sehen auch die anderen: Er fliegt davon, verschwindet im Klo oder wird weggetragen
   sterbe(art) { if (!this.fig) return; this.todAus(); this.tod = { art, t: 0, x: this.x, y: this.y, z: this.z, w: this.w, M: [] }; if (art === 'moewen') for (let i = 0; i < 14; i++) { const m = new Moewe(this.g, i > 8); this.g.gfx.scene.add(m.o); this.tod.M.push(m); } if (art === 'homerun') { const g = this.g; g.audio.at('homer', this.x, this.y + 1.2, this.z, { vol: 1, ref: 12, max: 200 }); let b = 1e9; for (let i = 0; i < 32; i++) { const a = i / 32 * TAU; for (let r = 70; r < 330; r += 10) if (g.w.ter.h(this.x + Math.sin(a) * r, this.z + Math.cos(a) * r) < -2.6) { const q = Math.abs(r - 150); if (q < b) { b = q; this.tod.a = a; this.tod.r = r; } break; } } } }
@@ -69,7 +69,7 @@ export class Freund {
   }
   // Name über dem Kopf: durch Wände und Büsche nur blass. Wer gepfiffen hat, ist kurz von überall zu sehen
   schild(d) {
-    const T = this.tag, g = this.g, c = g.gfx.camera; this.ruft = Math.max(0, (this.ruft || 0) - g._dt); const v = this._v ??= V(); v.set(this.x, this.y + (this.fall > .5 ? .8 : 2.12 - this.c * .5 + (this.sw ? .3 : 0)), this.z).project(c); const max = this.ruft ? 400 : 45; if (v.z > 1 || Math.abs(v.x) > 1.05 || Math.abs(v.y) > 1.1 || d > max || this.s > 1 || this.tod || g.state !== 'play' || g.hudAus || (g.ui._bv || 0) > .5) { T.style.display = 'none'; return; } if (g.ui.hq > 0 && Math.abs(v.x) < .75 && v.y > .3 && v.y < .72) { T.style.display = 'none'; return; }
+    const T = this.tag, g = this.g, c = g.gfx.camera; this.ruft = Math.max(0, (this.ruft || 0) - g._dt); const v = this._v ??= V(); v.set(this.x, this.y + (this.fall > .5 ? .8 : 2.12 - this.c * .5 + (this.sw ? .3 : 0)), this.z).project(c); const max = this.ruft ? 400 : 45; if (v.z > 1 || Math.abs(v.x) > 1.05 || Math.abs(v.y) > 1.1 || d > max || this.s > 1 || this.tod || g.state !== 'play' || g.hudAus || g.wach || (g.ui._bv || 0) > .5) { T.style.display = 'none'; return; } if (g.ui.hq > 0 && Math.abs(v.x) < .75 && v.y > .3 && v.y < .72) { T.style.display = 'none'; return; }
     const N = this.K.name(this.id) + (this.h >= 0 ? ' …' : ''); if (T.textContent !== N) T.textContent = N; if ((this.sT = (this.sT || 0) - 1) < 0) { this.sT = 9; this.frei = g.w.col.ray(c.position.x, c.position.y, c.position.z, this.x, this.y + 1.7, this.z) > .97; } T.style.display = 'block'; T.style.opacity = this.ruft ? 1 : this.frei ? clamp(1.25 - d / 45) : .35; T.style.transform = `translate(${((v.x * .5 + .5) * innerWidth).toFixed(1)}px,${((.5 - v.y * .5) * innerHeight).toFixed(1)}px) translate(-50%,-100%) scale(${clamp(5 / Math.max(d, 1), .7, 1.1).toFixed(2)})`;
   }
 }
