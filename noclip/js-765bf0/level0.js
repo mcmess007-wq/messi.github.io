@@ -79,10 +79,22 @@ export class Level0 {
   release(a, b) { if (!this.g.mp.chef) return; const h = this.g.hunter, p = this.g.player; if (h.active && h.state !== 'stare') return; h.reset(); h.x = p.x; h.z = p.z; if (h.teleport(a, b)) h.spawn(h.x, h.z, 'roam'); }
   onVanish() { if (this.stage >= 2 && this.g.diff.monster && this.stage < 4) { const T = this; this.g.run((function* () { yield 12 + Math.random() * 10; if (T.stage < 4) T.release(20, 32); })()); } }
   *phoneCall(T) {
-    const g = this.g, n = T.id, dg = this.code[n]; const S = function* (id) { const d = g.say(id); yield d + .42; }; yield 1.1; const digit = function* () { yield* S('d' + dg); if (g.digits.length <= n) g.digits.push(dg); T.got = true; g.audio.play('ding', { vol: .15, bus: 'ui' }); g.osd.show(txt('ZAHL {0}: {1}', n + 1, dg), 7); };
+    const g = this.g, n = T.id, dg = this.code[n]; const S = function* (id) { const d = g.say(id); yield d + .42; }; yield 1.1; if (g.flg?.tode0 >= 3 && this.linksGeht(n)) { g.flg.tode0 = 0; if (n === 2) { this.linksAn(n); g.mp.sende('links', n); } yield* S('c5'); yield .25; } const digit = function* () { yield* S('d' + dg); if (g.digits.length <= n) g.digits.push(dg); T.got = true; g.audio.play('ding', { vol: .15, bus: 'ui' }); g.osd.show(txt('ZAHL {0}: {1}', n + 1, dg), 7); };
     if (n === 0) { yield* S('c1a'); yield* S('c1b'); yield* S('c1c'); yield* digit(); yield .3; yield* S('c1d'); } else if (n === 1) { yield* S('c2a'); yield* S('c2b'); yield* digit(); yield .3; yield* S('c2c'); } else if (n === 2) { yield* S('c3a'); yield* digit(); yield .5; yield* S('c3b'); yield* S('c3c'); } else { yield* S('c4a'); yield* digit(); yield .4; yield* S('c4b'); g.flickerBurst(3, g.player.x, g.player.z, 9); yield .5; yield* S('c4c'); }
-    T.done = true; const st = g.audio.play('busy', { vol: .28, bus: 'ui' }); g.call.st?.stop(.1); yield .5; st?.stop(.4); const c = g.call; if (c) { c.co = { dead: true }; g.hang(false); } this.advance(n + 1);
+    T.done = true; const st = g.audio.play('busy', { vol: .28, bus: 'ui' }); g.call.st?.stop(.1); yield .5; st?.stop(.4); const c = g.call; if (c) { c.co = { dead: true }; g.hang(false); } if (this.links) this.links.bis = g.playT + 60; this.advance(n + 1);
   }
+  // "Diesmal links": Der Anrufer erinnert sich an drei Tode, und der Tipp muss stimmen. Links heißt: vom Telefon weg durch die Tür und dann links
+  linksGeht(n) {
+    if (n < 2) return false; const g = this.g, w = this.w, T = this.ph[n], R = w.feat['phone' + (n + 1)], l = [T.nz, -T.nx], lage = (A, q) => [w.d(A.x, q[0]) * l[0] + w.d(A.z, q[1]) * l[1], w.d(A.x, q[0]) * T.nx + w.d(A.z, q[1]) * T.nz];
+    if (n === 3) { // letztes Telefon: nur, wenn der Fluchtweg zum Aufzug wirklich links herum geht
+      const V = w.feat.vest, Q = w.path(w.wrap(T.x + T.nx * .6), w.wrap(T.z + T.nz * .6), w.wrap(V.x), w.wrap(V.z), 9000) || [], k = Q.findIndex((q) => Math.abs(w.d(R.x, q[0])) > R.a * w.C / 2 || Math.abs(w.d(R.z, q[1])) > R.b * w.C / 2); if (k < 1 || k + 7 >= Q.length) return false;
+      const A = { x: Q[k - 1][0], z: Q[k - 1][1] }, o = lage(A, Q[k]), P = Q.slice(k, k + 8).map((q) => lage(A, q)); return o[0] > .8 || (o[1] > .8 && P[7][0] > 3 && P.every((q) => q[0] > -.7)); }
+    const A = this.tuerVon(R); for (let i = 0; i < 60; i++) { const u = 8 + Math.random() * 8, v = 1 + Math.random() * 7, x = w.wrap(A.x + l[0] * u + T.nx * v), z = w.wrap(A.z + l[1] * u + T.nz * v); if (g.field.sdfAt(x, z) < .5) continue; const P = w.path(w.wrap(A.x + T.nx * .7), w.wrap(A.z + T.nz * .7), x, z); if (P && P.length < 24 && P.every((q) => lage(A, q)[0] > -.7)) return true; } return false;
+  }
+  tuerVon(R) { const q = this.g.ents.roomWall(R, R.side ^ 1, 2); return { x: this.w.wrap(q.x), z: this.w.wrap(q.z) }; }
+  linksAn(n) { const T = this.ph[n], R = this.w.feat['phone' + (n + 1)], A = this.tuerVon(R); this.links = { x: A.x, z: A.z, l: [T.nz, -T.nx], R, bis: this.g.playT + 80 }; }
+  // Solange der Tipp gilt: im Telefonraum, an seiner Tür und links davon spürt und sucht es niemanden
+  sicher(x, z) { const L = this.links, w = this.w; if (!L || this.stage > 3) return false; if (this.g.playT > L.bis) { this.links = null; return false; } const dx = w.d(L.x, x), dz = w.d(L.z, z), d = Math.hypot(dx, dz), R = L.R; return d < 2.6 || (d < 32 && dx * L.l[0] + dz * L.l[1] > 1) || (Math.abs(w.d(R.x, x)) < R.a * w.C / 2 && Math.abs(w.d(R.z, z)) < R.b * w.C / 2); }
   advance(n) { if (this.stage >= n) return; this.stage = n; this.g.mercy = 0; this.obj(); this.g.checkpoint(); this.g.mp.sende('adv', n); this.g.hint(this.g.objective, 5); }
   onHangup(T) { const T0 = this; if (T.got) { T.done = true; this.advance(T.id + 1); return; } this.g.run((function* () { yield 7; if (T0.stage === T.id) T0.g.ents.ringPhone(T); })()); }
   // Finale: Licht, Pfeile und eine Klingel führen zum Aufzug, alles andere geht aus
