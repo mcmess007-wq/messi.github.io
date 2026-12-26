@@ -67,6 +67,7 @@ export const WORDS = {
   'Es hört besser, sieht weiter und ist schneller. Ein Leben. Danach ist das Band voll.': 'It hears better, sees farther and moves faster. One life. After that, the tape is full.',
   'Nichts verfolgt dich. Gut, um dich in Ruhe umzuschauen.': 'Nothing is after you. Good for looking around in peace.',
   // Steuerung und Einstellungen
+  'hier wohnt keiner mehr': 'nobody lives here anymore', 'ich war schon mal hier': 'i have been here before', 'sie lächeln': 'they are smiling', 'das Wasser schaut zurück': 'the water looks back', 'immer weiter nach unten': 'further and further down',
   'Am Laptop mit Maus und Kopfhörern ist es am besten.': 'It is best on a laptop with a mouse and headphones.',
   'Controller geht auch: A benutzen, B ducken, X Lampe, Y Wasser, RB werfen, LT Zoom, LB Luft anhalten.': 'Controllers work too: A use, B crouch, X flashlight, Y water, RB throw, LT zoom, LB hold your breath.',
   'Bildqualität': 'Graphics', 'Niedrig': 'Low', 'Mittel': 'Medium', 'Hoch': 'High', 'Ultra': 'Ultra', 'Backrooms-Filter (VHS)': 'Backrooms filter (VHS)', 'Helligkeit': 'Brightness', 'Sichtfeld': 'Field of view', 'Kamerawackeln': 'Camera sway',

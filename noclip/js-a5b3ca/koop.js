@@ -85,6 +85,7 @@ export class Koop {
   t_tel({ i, an }, v) { const g = this.g, T = g.ents.phones[i]; if (!T) return; if (an) { if (T.state === 'talk') return; g.ents.ringPhone(T, false); T.state = 'belegt'; T.vonW = v; g.audio.at('pickup', T.x, T.y, T.z, { vol: .9 }); } else this.frei(T); }
   frei(T) { if (T.state !== 'belegt') return; T.state = 'idle'; const L = this.g.level; this.g.audio.at('hangup', T.x, T.y, T.z, { vol: .7 }); if (L.id < 2 && !T.done) L.onHangup(T); }
   t_sag({ id, x, y, z }) { const g = this.g; if (g.call || !g.lines[id] || g.world.dist(g.player.x, g.player.z, zahl(x), zahl(z)) > 13) return; g.say(id, { at: [x, y, z], vol: 1, ref: 2, occ: false }); }
+  t_links(n) { const L = this.g.level; if (L.id === 0 && n === 2) L.linksAn(n); }
   t_nimm(i, v, still) { const g = this.g, X = g.ents.picks[i]; if (!X || X.gone) return; g.ents.weg(X); g.take(X.kind, X, true); if (!still) { this.sagAn(txt('{0} hat etwas gefunden: {1}', this.name(v), X.act.label), 3.5); } }
   t_tuer({ i, o, x, z, f, b, v: ge }, w, still) { const e = this.g.ents, D = e.doors[i]; if (!D || (this.lokal && this.g.level.id !== 1)) return; if (o) { D.locked = false; e.openDoor(D, { x, z }, !!f); if (still) { D.a = D.tgt; } } else { e.closeDoor(D, b); if (ge) D.v = ge; } }
   t_laut({ x, z, r, k }) { const g = this.g; if (this.mein) { if (g.hunter.active) g.hunter.hear(x, z, zahl(r), k, true); g.level.diver?.noise(x, z, zahl(r), k); } }

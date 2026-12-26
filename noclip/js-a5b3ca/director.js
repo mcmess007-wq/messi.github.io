@@ -25,7 +25,7 @@ export class Director {
   halluc() { if (this.g.hunter.active || (this.L.id === 1 && this.L.stage < 1)) return this.vox(); return this.glimpse(7, 18); }
   // Sie steht am Ende des Ganges und schaut
   glimpse(a = 12, b = 26) {
-    const g = this.g, w = g.world, p = g.player, h = g.hunter; if (h.active && h.state !== 'roam') return false; if (h.active && h.dist() < 14) return false; let best = null; for (let t = 0; t < 90; t++) { const q = p.yaw + (Math.random() - .5) * 1.15, d = a + Math.random() * (b - a), x = p.x - Math.sin(q) * d, z = p.z - Math.cos(q) * d; if (g.field.sdfAt(x, z) < .42) continue; if (!g.field.clear2D(p.x, p.z, x - p.x, z - p.z, .12)) continue; const l = h.lightAt.call({ g }, w.wrap(x), w.wrap(z)), s = d * .06 + Math.min(1, l) * 1.4; if (!best || s > best.s) best = { x, z, s }; } if (!best) return false;
+    const g = this.g, w = g.world, p = g.player, h = g.hunter; if (h.active && h.state !== 'roam') return false; if (h.active && h.dist() < 14) return false; let best = null; for (let t = 0; t < 90; t++) { const q = p.yaw + (Math.random() - .5) * 1.15, d = a + Math.random() * (b - a), x = p.x - Math.sin(q) * d, z = p.z - Math.cos(q) * d; if (g.field.sdfAt(x, z) < .42 || this.L.sicher?.(x, z)) continue; if (!g.field.clear2D(p.x, p.z, x - p.x, z - p.z, .12)) continue; const l = h.lightAt.call({ g }, w.wrap(x), w.wrap(z)), s = d * .06 + Math.min(1, l) * 1.4; if (!best || s > best.s) best = { x, z, s }; } if (!best) return false;
     this.was = h.active; h.spawn(best.x, best.z, 'stare'); h.stareT = 1.1 + Math.random(); h.yaw = Math.atan2(p.x - best.x, p.z - best.z); g.flickerBurst(.9, best.x, best.z, 9); g.audio.play('sting1', { vol: .45 }); return true;
   }
 }
