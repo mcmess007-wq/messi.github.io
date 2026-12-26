@@ -1,0 +1,40 @@
+// Schaufensterpuppen: bewegen sich nur, wenn du nicht hinschaust.
+import * as THREE from '../lib/three.module.min.js';
+import { Kit, lin } from './kit.js';
+const V = THREE.Vector3; const cache = {};
+const HAUT = lin('#cfc3aa'), GELENK = lin('#8f8570');
+// Kapsel zwischen zwei Punkten mit unterschiedlichen Radien
+export function cap(k, a, b, ra, rb, c = HAUT, r = .34) { const A = new V(...a), B = new V(...b), d = new V().subVectors(B, A), L = d.length(), g = new THREE.CylinderGeometry(rb, ra, L, 14, 3, true); g.translate(0, L / 2, 0); g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new V(0, 1, 0), d.normalize())); g.translate(A.x, A.y, A.z); k.add(g, c, r); k.sph(ra, ...a, c, r, 1, 1, 1, 12); k.sph(rb, ...b, c, r, 1, 1, 1, 12); }
+// Rumpf aus Ellipsen-Schnitten
+export function loft(k, S, c, r = .34, n = 22) { const P = [], N = [], I = []; for (const [y, rx, rz, z = 0] of S) for (let i = 0; i <= n; i++) { const a = i / n * 6.283; P.push(Math.cos(a) * rx, y, Math.sin(a) * rz + z); N.push(Math.cos(a) / rx, 0, Math.sin(a) / rz); } for (let j = 0; j < S.length - 1; j++) for (let i = 0; i < n; i++) { const q = j * (n + 1) + i; I.push(q, q + n + 1, q + 1, q + 1, q + n + 1, q + n + 2); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setIndex(I); g.computeVertexNormals(); k.add(g, c, r); }
+const POSE = { // Schulter, Ellbogen, Hand | Hüfte, Knie, Fuß
+  stand: { a: [[.185, 1.40, 0], [.235, 1.13, -.02], [.225, .87, .05]], b: [[-.185, 1.40, 0], [-.24, 1.13, -.03], [-.235, .87, .02]], l: [[.09, .90, 0], [.095, .49, .01], [.10, .07, -.02]], m: [[-.09, .90, 0], [-.10, .49, .02], [-.12, .07, .0]] },
+  point: { a: [[.185, 1.40, 0], [.25, 1.36, .24], [.22, 1.38, .50]], b: [[-.185, 1.40, 0], [-.25, 1.14, -.05], [-.23, .88, .0]], l: [[.09, .90, 0], [.10, .49, .05], [.11, .07, .0]], m: [[-.09, .90, 0], [-.10, .49, -.02], [-.12, .07, -.10]] },
+  wave: { a: [[.185, 1.40, 0], [.36, 1.56, .02], [.30, 1.82, .06]], b: [[-.185, 1.40, 0], [-.27, 1.17, .02], [-.14, 1.03, .16]], l: [[.09, .90, 0], [.095, .49, .02], [.10, .07, -.01]], m: [[-.09, .90, 0], [-.10, .50, .04], [-.12, .07, .03]] },
+  reach: { a: [[.185, 1.40, .02], [.26, 1.30, .24], [.16, 1.42, .47]], b: [[-.185, 1.40, .02], [-.26, 1.28, .22], [-.15, 1.38, .46]], l: [[.09, .90, 0], [.10, .50, .10], [.10, .07, .02]], m: [[-.09, .90, 0], [-.10, .49, -.06], [-.12, .07, -.20]] },
+  sit: { a: [[.185, .98, 0], [.24, .72, .04], [.17, .62, .28]], b: [[-.185, .98, 0], [-.24, .72, .04], [-.17, .62, .28]], l: [[.09, .50, .02], [.12, .52, .44], [.12, .10, .46]], m: [[-.09, .50, .02], [-.12, .52, .44], [-.13, .10, .47]] },
+};
+const GELB = lin('#e0b416'), GELBD = lin('#a57c0a'), SCHW = lin('#0c0a07');
+// Partygast: gelb, Ballonkopf mit aufgemaltem Gesicht, Hütchen
+function gastkopf(k, y) { const R = .168, zf = (x, q) => .012 + R * .97 * Math.sqrt(Math.max(0, 1 - (x / R) ** 2 - (q / (R * 1.05)) ** 2)); k.sph(R, 0, y, .012, GELB, .16, 1, 1.05, .97, 30); for (const s of [-1, 1]) k.sph(.017, s * .056, y + .05, zf(.056, .05) - .004, SCHW, .25, .85, 2.3, .55, 12); const M = []; for (let i = 0; i <= 14; i++) { const x = (i / 14 * 2 - 1) * .098, q = -.022 - .062 * (1 - (x / .098) ** 2); M.push([x, y + q, zf(x, q) + .001]); } k.tube(M, .0075, SCHW, .3, 30, 7); k.push(.03, y + .155, -.01, -.10, 0, -.17); for (let i = 0; i < 6; i++) k.cyl(.082 * (1 - (i + 1) / 6), .082 * (1 - i / 6), .035, 0, .0175 + i * .035, 0, lin(i % 2 ? '#d8d2c0' : '#a81a18'), .6, 20, 0, 0, true); k.sph(.02, 0, .215, 0, lin('#d8d2c0'), .9); k.pop(); }
+export function puppetGeo(pose, coat, gast) {
+  const id = pose + (coat ? 'c' : '') + (gast ? 'g' : ''), SKIN = gast ? GELB : HAUT, JOINT = gast ? GELBD : GELENK; if (cache[id]) return cache[id]; const p = POSE[pose], k = new Kit(), dy = pose === 'sit' ? -.42 : 0, C = coat ? lin('#23262b') : SKIN, T = coat ? lin('#2f3338') : SKIN, R = coat ? .8 : .32;
+  loft(k, [[.84 + dy, .02, .02], [.85 + dy, .125, .10], [.93 + dy, .155, .112], [1.02 + dy, .128, .098], [1.10 + dy, .118, .090], [1.20 + dy, .138, .100], [1.31 + dy, .160, .108, .004], [1.40 + dy, .165, .092], [1.455 + dy, .10, .066], [1.475 + dy, .02, .02]], C, R);
+  cap(k, [0, 1.44 + dy, 0], [0, 1.56 + dy, .012], .052, .047, SKIN); if (gast) gastkopf(k, 1.70 + dy); else { k.sph(.092, 0, 1.665 + dy, .018, SKIN, .30, .86, 1.22, 1.02, 24); k.sph(.05, 0, 1.60 + dy, .062, SKIN, .3, .92, .8, .75, 14); k.box(.016, .045, .03, 0, 1.655 + dy, .108, SKIN, .3, .007); }
+  for (const q of [p.a, p.b]) { cap(k, q[0], q[1], .050, .038, C, R); cap(k, q[1], q[2], .037, .027, C, R); if (!coat) for (const j of [q[1], q[2]]) k.sph(.030, ...j, JOINT, .4, 1, 1, 1, 10); const d = new V(q[2][0] - q[1][0], q[2][1] - q[1][1], q[2][2] - q[1][2]).normalize(); for (let f = 0; f < 4; f++) { const o = (f - 1.5) * .017; cap(k, [q[2][0] + o * .9, q[2][1] + d.y * .05, q[2][2] + d.z * .05], [q[2][0] + o * 1.3 + d.x * .15, q[2][1] + d.y * .16, q[2][2] + d.z * .16 + .006], .0115, .0075, SKIN); } cap(k, q[2], [q[2][0] + d.x * .07, q[2][1] + d.y * .07, q[2][2] + d.z * .07], .029, .031, SKIN); }
+  for (const q of [p.l, p.m]) { cap(k, q[0], q[1], .078, .052, T, R); cap(k, q[1], q[2], .050, .033, T, R); if (!coat) k.sph(.052, ...q[1], JOINT, .4, 1, 1, 1, 10); k.sph(.045, q[2][0], .045, q[2][2] + .055, coat ? lin('#15120f') : SKIN, .35, .85, .8, 2.1, 12); }
+  if (pose !== 'sit' && !coat && !gast) { k.cyl(.17, .18, .016, 0, .008, -.02, lin('#a9adb0'), .22, 30); k.cyl(.011, .011, .5, 0, .25, -.075, lin('#a9adb0'), .25, 10); } return cache[id] = k.build();
+}
+export class Puppets {
+  constructor(g) { this.g = g; this.L = []; this.mat = g.ents.M.v; this.cd = 6; this.hits = 0; }
+  add(x, z, yaw, pose = 'stand', live = true) { const w = this.g.world; x = w.wrap(x); z = w.wrap(z); const e = this.g.ents.add(puppetGeo(pose), this.mat, x, 0, z, yaw, { far: 34 }); const q = { x, z, x0: x, z0: z, yaw, e, live, t: 2 + Math.random() * 3, n: 0 }; if (live) { q.sol = w.addSolid({ x, z, hx: .17, hz: .17, h: 1.8 }); } this.g.field.addContact(x, z, .12, .12, 0, .55, .16); this.L.push(q); return q; }
+  // im Bild sichtbar? (Kegel + freie Sicht + genug Licht oder Lampe)
+  seen(x, z) { const g = this.g, w = g.world, p = g.player, dx = w.d(p.x, x), dz = w.d(p.z, z), d = Math.hypot(dx, dz); if (d > 24) return false; const dot = (-Math.sin(p.yaw) * dx - Math.cos(p.yaw) * dz) / (d || 1); if (d > .5 && dot < .52) return false; return g.field.clear2D(p.x, p.z, dx, dz, .02); }
+  update(dt) {
+    const g = this.g, w = g.world, p = g.player; if (g.state !== 'play') return; this.cd -= dt;
+    for (const q of this.L) {
+      if (!q.live) continue; const d = w.dist(p.x, p.z, q.x, q.z); if (d > 15 || p.hidden) continue; const s = this.seen(q.x, q.z); if (s) { q.t = Math.max(q.t, .9); if (d < 1.55 && q.moved) { q.moved = false; if (!q.hit) { q.hit = true; this.hits++; g.sticker('puppe'); g.audio.play('sting1', { vol: .7 }); g.sanity(-9); g.glitch = Math.max(g.glitch, .3); g.player.shake = .5; q.t = 7; } } continue; }
+      q.t -= dt; if (q.t > 0 || this.cd > 0) continue; q.t = 1.8 + Math.random() * 2.6; const dx = w.d(q.x, p.x), dz = w.d(q.z, p.z), ty = Math.atan2(dx, dz); q.yaw = ty + (Math.random() - .5) * .2; const far = w.dist(q.x0, q.z0, p.x, p.z) > 13; const T = far ? { x: q.x0, z: q.z0 } : p, ex = w.d(q.x, T.x), ez = w.d(q.z, T.z), l = Math.hypot(ex, ez) || 1, st = Math.min(far ? l : Math.max(0, l - 1.05), .9 + Math.random() * .8); const c = { x: q.x + ex / l * st, z: q.z + ez / l * st }; q.sol.on = false; const ok = g.field.clear2D(q.x, q.z, ex / l * st, ez / l * st, .2) && !this.seen(c.x, c.z); if (ok) { w.collide(c, .2, 0, 1.7); if (this.L.every((o) => o === q || w.dist(o.x, o.z, c.x, c.z) > .5)) { q.x = c.x; q.z = c.z; q.moved = true; if (d < 9 && Math.random() < .55) g.audio.at(Math.random() < .5 ? 'creak' : 'creak2', q.x, .6, q.z, { vol: .38, ref: 1.4, rate: 1.2 }); } } q.sol.on = true; w.removeFrom('solids', q.sol); q.sol.x = q.x; q.sol.z = q.z; w.addSolid(q.sol); q.e.x = q.x; q.e.z = q.z; q.e.mesh.rotation.y = q.yaw; this.cd = .5;
+    }
+  }
+}

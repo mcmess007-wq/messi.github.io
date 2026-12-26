@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Two games</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Two browser games to play alone or with friends.">
+<style>
+*{box-sizing:border-box;margin:0}html,body{height:100%;background:#000}
+body{display:grid;grid-template-columns:1fr 1fr;font:600 20px/1.2 system-ui,sans-serif}
+a{position:relative;overflow:hidden;color:#fff;text-decoration:none;min-height:0}
+img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:transform .5s}
+a:hover img,a:focus-visible img{transform:scale(1.03)}a:focus-visible{outline:4px solid #fff;outline-offset:-8px}
+span{position:absolute;left:0;right:0;bottom:0;padding:60px 24px 22px;background:linear-gradient(transparent,rgba(0,0,0,.82))}
+.n img{object-position:14% 50%}.i img{object-position:50% 50%}
+@media(max-aspect-ratio:1/1){body{grid-template-columns:none;grid-template-rows:1fr 1fr}}
+@media(prefers-reduced-motion:reduce){img{transition:none}}
+</style>
+</head>
+<body>
+<a class="n" href="noclip/"><img src="bild/noclip.jpg" alt=""><span>NOCLIP Backrooms</span></a>
+<a class="i" href="insel/"><img src="bild/insel.jpg" alt=""><span>Tung Tung Tung Island</span></a>
+</body>
+</html>
