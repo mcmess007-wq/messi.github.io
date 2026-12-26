@@ -11,7 +11,7 @@ export const BRENNT = 100, SPERRE = 50, MAG = 4;
 // Was man braucht: Art der Fundstelle und Orte, an denen es nie liegt. Bootshaus und Absturzstelle wären geschenkt, die kleine Insel gemein,
 // und der schwere Motor soll nicht vom Leuchtturm quer über die ganze Insel geschleppt werden
 const TEILE = { tape: ['klein', ['boot', 'insel']], motor: ['mittel', ['boot', 'insel', 'crash', 'leucht', 'kreuz']], kanister: ['mittel', ['boot', 'insel', 'crash', 'kreuz']], schluessel: ['schluessel', ['huette', 'insel']] };
-// Gibt es nur einmal, gehört dem, der es trägt. Wer umgehauen wird, verliert es an Ort und Stelle (der Motor hat seine eigene Ablage)
+// Gibt es nur einmal, gehört dem, der es trägt. Beim letzten Treffer verliert man es an Ort und Stelle (der Motor hat seine eigene Ablage)
 export const TRAGBAR = ['tape', 'kanister', 'schluessel', 'flinte', 'schachtel'];
 export class Dinge {
   constructor(g) { this.g = g; const w = this.w = g.w; this.fund = []; this.fl = []; this.glT = 0; this.tueren = []; this.schein = []; this.ladeT = 0; this.schussT = 0; this.sel = 'leer'; this.halt = 0; this.bauen(); }
@@ -66,7 +66,7 @@ export class Dinge {
     const w = this.w, N = w.nav, C = w.col; if (!(C.ground(x, z, y + .3, .5) > -.35)) { const q = N.near(x, z, 120); if (q >= 0) [x, z] = N.pos(q); else ({ x, z } = this.g.cp); y = C.ground(x, z, 99, 0); } const P = []; for (let i = 0; i < 24 && P.length < n; i++) { const a = i * 2.4, r = n < 2 ? 0 : .5 + i * .03, X = x + Math.sin(a) * r, Z = z + Math.cos(a) * r, Y = C.ground(X, Z, y + .3, .5); if (Math.abs(Y - y) < .5 && Y > -.3 && (!r || C.ray(x, y + .5, z, X, y + .5, Z, { ter: 0 }) >= .999)) P.push([X, Y, Z]); } while (P.length < n) P.push([x, C.ground(x, z, y + .3, .5), z]); return P.map((p) => p.map((v) => Math.round(v * 100) / 100));
   }
   verlier() {
-    const g = this.g, I = this.I, p = g.player, L = TRAGBAR.filter((a) => I[a]), m = I.motor; if (m) this.legMotor(1); if (g.diffId === 'explore' || !L.length) return m ? ['motor'] : []; const P = this.plaetze(p.x, p.y, p.z, L.length), F = L.map((a, i) => [a, ...P[i], a === 'kanister' ? I.voll : a === 'flinte' ? [I.mag, I.patr] : 0]);
+    const g = this.g, I = this.I, p = g.player, L = TRAGBAR.filter((a) => I[a]), m = I.motor; if (m) this.legMotor(1); if (!L.length) return m ? ['motor'] : []; const P = this.plaetze(p.x, p.y, p.z, L.length), F = L.map((a, i) => [a, ...P[i], a === 'kanister' ? I.voll : a === 'flinte' ? [I.mag, I.patr] : 0]);
     for (const a of L) I[a] = 0; I.voll = 0; if (L.includes('flinte')) I.mag = I.patr = 0; this.sel = 'leer'; this.ladeT = 0; this.fallen(F); g.mp.sende('fall', F); return m ? [...L, 'motor'] : L;
   }
   fallen(F) { for (const [art, x, y, z, ex] of F) { this.Z.los[art] = [x, y, z, ex]; for (const f of this.fund.filter((q) => q.id === 'los' + art)) this.weg(f); this.leg({ id: 'los' + art, art, x, y, z, a: Math.random() * TAU, lose: 1, ex }); } }

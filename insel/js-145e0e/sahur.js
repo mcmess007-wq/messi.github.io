@@ -51,7 +51,7 @@ export class Sahur {
   ende(ruhig = 1) { if (!this.hatz) return; this.hatz = 0; this.rufe = 0; this.rufT = this.D.ruf; if (ruhig) this.ruhe = Math.max(this.ruhe, this.D.pause); this.T.mood('boese'); this.g.onJagd(0); }
   // ---------- Hauptschleife
   update(dt) {
-    const g = this.g, p = this.p, T = this.T; if (!g.mp.mein) { g.mp.zeig(dt); return; } this.jagt = 0; if (!this.da) { if (this.rot > 0) this.rot = Math.max(0, this.rot - dt * .4); return; } this.t += dt; this.rot = damp(this.rot, this.hatz && this.warum !== 'kontakt' ? 1 : this.hatz ? .35 : 0, this.hatz ? 1.1 : .5, dt); const d = this.dist(); this.rufe_(dt);
+    const g = this.g, p = this.p, T = this.T; if (this.film) { this.rot = Math.max(0, this.rot - dt); return; } if (!g.mp.mein) { g.mp.zeig(dt); return; } this.jagt = 0; if (!this.da) { if (this.rot > 0) this.rot = Math.max(0, this.rot - dt * .4); return; } this.t += dt; this.rot = damp(this.rot, this.hatz && this.warum !== 'kontakt' ? 1 : this.hatz ? .35 : 0, this.hatz ? 1.1 : .5, dt); const d = this.dist(); this.rufe_(dt);
     const f = this['z_' + this.st]; if (f) f.call(this, dt, d); else if (this.st === 'ruf') this.ruf(dt);
     // Pralinen in der Hand: Liebe auf den ersten Blick
     if (g.held === 'schachtel' && d < 16 && !p.hid && !['liebe', 'knie', 'tot', 'schlag'].includes(this.st) && this.w.col.ray(this.x, this.y + 1.8, this.z, p.x, p.y + 1.3, p.z) > .97 && this.imBlickfeldVon(d)) { this.ende(0); this.geh('liebe', { ls: 0 }); }

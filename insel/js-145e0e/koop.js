@@ -8,7 +8,7 @@ import { t } from './text.js';
 import { TRAGBAR } from './dinge.js';
 import { clamp, damp, dampA, wrapA } from './util.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), hyp = Math.hypot, r2 = (v) => Math.round(v * 100) / 100, zahl = (v, d = 0) => (Number.isFinite(v) ? v : d), vek = (a) => V(zahl(a?.[0]), zahl(a?.[1]), zahl(a?.[2]));
-export const VERSION = '2', WEB = 'https://mcmess007-wq.github.io/messi.github.io/insel/';
+export const VERSION = '4', WEB = 'https://mcmess007-wq.github.io/messi.github.io/insel/';
 const RUHIG = ['wander', 'steht', 'weg', 'gehtweg', 'such', 'trommel', 'muede', 'gruss'], EIGEN = /^(patronen|verband)/, STIMMEN = new Set(['1', '2', '3', '4', '5', '6', '7', '8', '9', 'c', 'd', 'e', 'f']);
 
 // Alle sehen den Absturz, dann wartet man am Strand aufeinander
@@ -22,7 +22,7 @@ class Treffen extends Szene {
 
 export class Koop {
   constructor(g) {
-    this.g = g; this.an = false; this.E = 0; this.F = new Map(); this.stau = []; this.fertig = new Set(); this.fern = false; this.skript = true; this.st = 0; this.mN = 0; this.hat = {}; this.hatVoll = 0; const q = new URLSearchParams(location.search), lokal = /^(localhost|127\.)/.test(location.hostname);
+    this.g = g; this.an = false; this.E = 0; this.F = new Map(); this.stau = []; this.fertig = new Set(); this.fern = false; this.skript = true; this.st = 0; this.mN = 0; this.hat = {}; this.hatVoll = 0; this.aus = new Set(); const q = new URLSearchParams(location.search), lokal = /^(localhost|127\.)/.test(location.hostname);
     this.web = !window.claude && !/claude/.test(location.hostname); // auf der Claude-Seite sind Verbindungen gesperrt
     const N = this.n = new Netz('insel', { version: VERSION, ...(lokal && q.has('mqtt') ? { vermittler: [q.get('mqtt')], ice: [], nurVermittler: q.has('relay') } : {}) });
     N.on('kommt', (p) => this.kommt(p)).on('geht', (p) => this.geht(p.id, this.name(p.id, p.name))).on('liste', () => this.liste()).on('host', () => this.liste())
@@ -62,13 +62,13 @@ export class Koop {
   get laeuft() { return !this.an && [...this.F.values()].some((f) => f.war > 0); }
   einsteigen() { const f = [...this.F.values()].find((q) => q.war > 0); if (f) this.n.send('will', 0, f.id); }
   // Startet für alle (nur der Gastgeber). alt: gespeicherter gemeinsamer Stand
-  start(diff, alt) { const g = this.g, s = alt && g.save.mrun, E = Math.max(this.E, ...[...this.F.values()].map((f) => Math.max(f.E, f.war || 0))) + 1, m = s ? { E, diff: s.diff, seed: s.seed, gift: s.gift, x: s } : { E, diff, seed: g.opts.seed || g.andereOrte(), gift: g.pralinen(), giftW: g.gift1 ? 1 : 0 }; g.gift1 = false; this.n.send('los', m); this.beginn(m); }
+  start(diff, alt, erneut) { const g = this.g, s = alt && g.save.mrun, E = Math.max(this.E, ...[...this.F.values()].map((f) => Math.max(f.E, f.war || 0))) + 1, m = s ? { E, diff: s.diff, seed: s.seed, gift: s.gift, x: s } : { E, diff, seed: g.opts.seed || g.andereOrte(), gift: g.pralinen(), giftW: g.gift1 ? 1 : 0, erneut: erneut ? 1 : 0 }; g.gift1 = false; this.n.send('los', m); this.beginn(m); }
   // Stand für jemanden, der später dazukommt
   stand(an) { const g = this.g; if (!this.an || g.state === 'ende' || g.state === 'tot') return; this.n.send('los', { E: this.E, diff: g.diffId, seed: g.seed, gift: g.gift, spaet: 1, x: this.skript ? null : this.sichern(1), wer: this.wer, mN: this.mN, hat: { ...this.hat, ...Object.fromEntries([...TRAGBAR, 'motor'].filter((a) => g.dinge.I[a]).map((a) => [a, this.ich])) }, hatVoll: g.dinge.I.kanister ? g.dinge.I.voll : this.hatVoll }, an); }
   // Zum Weiterspielen (nicht spaet) liegt alles, was gerade jemand trägt, am Lagerfeuer, an dem alle aufwachen
   sichern(spaet) { const g = this.g, D = g.dinge, s = D.stand(); if (!spaet) { const A = [...TRAGBAR, 'motor'].filter((a) => D.I[a] || this.hat[a]), P = A.length ? D.plaetze(g.cp.x, g.w.col.ground(g.cp.x, g.cp.z, 99, 0), g.cp.z, A.length) : []; A.forEach((a, i) => { if (a === 'motor') s.Z.mWo = P[i]; else s.Z.los[a] = [...P[i], a === 'kanister' ? (D.I.kanister ? D.I.voll : this.hatVoll) : a === 'flinte' && D.I.flinte ? [D.I.mag, D.I.patr] : 0]; }); } for (const k of [...TRAGBAR, 'motor', 'voll', 'mag', 'patr', 'kokos']) s.I[k] = 0; s.Z.weg = s.Z.weg.filter((id) => !EIGEN.test(id)); return { diff: g.diffId, seed: g.seed, gift: g.gift, time: Math.round(g.time), cp: g.cp, ding: s, gesagt: g.gesagt, gesehen: g.gesehen, tag: g.tag, schaden: g.sahur.schaden, feuer: D.feuer.map(Math.round) }; }
   beginn(m) {
-    if (!m || !['normal', 'hard', 'explore'].includes(m.diff) || !Number.isFinite(m.seed) || !(m.E > 0) || (this.an && m.E <= this.E)) return; const g = this.g; if (g.state === 'boot') return; if (g.state !== 'menu') g.toMenu(); this.an = true; this.E = m.E; this.fertig.clear(); this.stau = []; this.skript = true; this.st = 0; this.snap = null; this.snT = 0; this.wer = m.wer || null; this.mN = zahl(m.mN); this.hat = {}; this.hatVoll = 0; this.fahrer = null; this.boot = null; this.bs = null; this.kam = null; this.szene = false; this.wT = -99; this.klo = false; this.draus = false; this.samT = 0;
+    if (!m || !['normal', 'hard', 'explore'].includes(m.diff) || !Number.isFinite(m.seed) || !(m.E > 0) || (this.an && m.E <= this.E)) return; const g = this.g; if (g.state === 'boot') return; if (this.an) { this.an = false; for (const f of this.F.values()) { f.aus(); f.dabei = false; } } if (g.state !== 'menu') g.toMenu(); this.aus.clear(); this.an = true; this.E = m.E; this.fertig.clear(); this.stau = []; this.skript = true; this.st = 0; this.snap = null; this.snT = 0; this.wer = m.wer || null; this.mN = zahl(m.mN); this.hat = {}; this.hatVoll = 0; this.fahrer = null; this.boot = null; this.bs = null; this.kam = null; this.szene = false; this.wT = -99; this.klo = false; this.draus = false; this.samT = 0;
     for (const p of this.n.peers.values()) { const f = this.F.get(p.id); if (f && (!m.spaet || f.war === m.E)) f.dabei = true; } this.n.send('dabei', { E: m.E }); g.ui.raumZu(); g.koopNeu(m);
   }
   // Ab hier gehört die Insel allen: Aufgestautes nachholen
@@ -103,7 +103,7 @@ export class Koop {
   t_trom(i) { const D = this.g.dinge; if (this.g.w.O.drums[i]) { D.kalt[i] = 0; D.trommeln(i, 1); } }
   t_wurf({ p, v, k }) { this.g.dinge.fliegt(vek(p), vek(v), String(k), true); }
   t_knall([x, y, z]) { const g = this.g; g.audio.at('schuss0', zahl(x), zahl(y), zahl(z), { vol: 1.2, ref: 14, max: 300, send: .8 }); g.w.flash(x, y, z, [1, .72, .38], 24 * g.set.flash, 14, .09); g.w.fx.blitz(x, y, z, .5); }
-  t_ko(art, v) { const f = this.F.get(v); if (!f) return; this.sagAn(t(art === 'hai' ? 'mp_kohai' : 'mp_ko', this.name(v)), 4); this.g.audio.at('bonk', f.x, f.y + 1.2, f.z, { vol: 1, ref: 8, max: 160 }); }
+  t_ko(art, v) { const f = this.F.get(v); if (!f) return; this.sagAn(t({ hai: 'mp_kohai', homerun: 'mp_ko1', klo: 'mp_ko2', moewen: 'mp_ko3' }[art] || 'mp_ko', this.name(v)), 5); if (['homerun', 'klo', 'moewen'].includes(art)) f.sterbe(art); this.g.audio.at('bonk', f.x, f.y + 1.2, f.z, { vol: 1, ref: 8, max: 160 }); }
   t_ruf_(d, v) { const f = this.F.get(v); if (f) { f.ruft = 5; this.g.audio.at('pfiff', f.x, f.y + 1.6, f.z, { vol: 1.2, ref: 12, max: 260, send: .6 }); } }
   // Pfeifen: die anderen sehen kurz deinen Namen
   rufen() { const g = this.g; if (!this.an || this.wT > g.rt) return; this.wT = g.rt + 1.6; g.audio.play('pfiff', { vol: .5 }); this.sende('ruf_', 0); g.sahur.horch(g.player.x, g.player.z, 26); }
@@ -135,8 +135,17 @@ export class Koop {
   belegt(h) { const i = this.g.w.O.hides.indexOf(h); return this.an && this.da0.some((f) => f.h === i); }
   // Lagerfeuer zum Aufwachen: eins, das schon einmal gebrannt hat und möglichst nah an den anderen liegt
   feuerBei() { const g = this.g, L = this.uebrig; if (!this.an || !L.length) return g.cp; let b = g.cp.i, bs = 1e9; g.w.O.fires.forEach((F, i) => { if (i !== g.cp.i && !g.gesagt['cp' + i]) return; const s = Math.min(...L.map((f) => f.d(F.x, F.z))); if (s < bs) { bs = s; b = i; } }); return b === g.cp.i ? g.cp : (g.cp = g.lager(b)); }
-  // Bis man wieder mitspielen darf, schaut man einem Freund über die Schulter. false: alle erwischt
-  *zuschauen(s) { const g = this.g; this.st = 2; let f = null, a = 0, z = 0, n = 0; const w = g.w; this.kam = (c, dt) => { if (!f || !this.uebrig.includes(f)) { f = this.uebrig[0]; if (f) a = f.w; } if (!f) return; a = dampA(a, f.w, 2.5, dt); const sx = Math.sin(a), sz = Math.cos(a), y = f.y + 2.05, k = w.col.ray(f.x, y, f.z, f.x + sx * 3, y + .3, f.z + sz * 3), d = Math.max(.5, 3 * k - .2); c.position.set(f.x + sx * d, Math.max(y + .1 * d, w.ter.h(f.x + sx * d, f.z + sz * d) + .4), f.z + sz * d); c.rotation.set(-.16, a, 0, 'YXZ'); c.updateMatrixWorld(); g.player.cy = a; g.gfx.U.uFlK.value.z = 0; }; g.gfx.cut(); g.ui.black(0); g.gfx.look.blur = 0; while (z < s) { z += g._dt; if (!this.uebrig.length) { this.kam = null; this.st = 0; g.ui.black(1); return g.diffId !== 'hard'; } if ((n -= g._dt) < 0 && f) { n = 1; g.ui.hint(t('mp_schau', this.name(f.id), Math.ceil(s - z)), 1.6); } yield 0; } g.ui.black(1); this.kam = null; this.st = 0; return true; }
+  // Wer draußen ist, schaut den anderen über die Schulter, bis es alle erwischt hat (den letzten Film sieht man noch mit)
+  *zuschauen() {
+    const g = this.g, w = g.w, L = () => this.da0.filter((f) => f.s !== 2 && !this.aus.has(f.id)); let f = null, a = 0, n = 0; if (!this.uebrig.length) return; this.st = 2;
+    this.kam = (c, dt) => { if (!f || !L().includes(f)) { f = this.uebrig[0] || L()[0]; if (f) a = f.w; } if (!f) return; a = dampA(a, f.w, 2.5, dt); const sx = Math.sin(a), sz = Math.cos(a), y = f.y + 2.05, k = w.col.ray(f.x, y, f.z, f.x + sx * 3, y + .3, f.z + sz * 3), d = Math.max(.5, 3 * k - .2); c.position.set(f.x + sx * d, Math.max(y + .1 * d, w.ter.h(f.x + sx * d, f.z + sz * d) + .4), f.z + sz * d); c.rotation.set(-.16, a, 0, 'YXZ'); c.updateMatrixWorld(); g.player.cy = a; g.gfx.U.uFlK.value.z = 0; };
+    g.gfx.cut(); g.ui.black(0); g.gfx.look.blur = 0; while (L().length) { if ((n -= g._dt) < 0 && f) { n = 1; g.ui.hint(t('mp_schau', this.name(f.id)), 1.6); } yield 0; } g.ui.hint(''); g.ui.black(1); this.kam = null; this.st = 0;
+  }
+  // Alle erwischt: Sobald jeder seinen Film fertig hat, startet einer die neue Runde für alle, mit neuen Fundorten
+  t_tot(d, v) { this.aus.add(v); }
+  vorbei() {
+    const g = this.g, E = this.E; let n = 0; this.st = 0; this.sende('tot', 0); clearInterval(this.neuT); this.neuT = setInterval(() => { if (!this.an || this.E !== E || g.state !== 'tot') { clearInterval(this.neuT); return; } n++; const alle = this.da0.every((f) => this.aus.has(f.id)); if (n < 6 || !alle && n < 30 || this.leiter !== this.ich) return; clearInterval(this.neuT); this.start(g.diffId, 0, 1); }, 1000);
+  }
 
   // ---------- Bild für Bild ----------
   update(dt) {
