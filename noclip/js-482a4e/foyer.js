@@ -113,12 +113,12 @@ export class Foyer extends Level0 {
       const vf = 60, Fw = 2.36, T = Math.tan(vf / 2 * DEG) * a, d = Fw / 2 / T; ppm = w / Fw; const bw = Fw * .87; th = bw / BREITE; q.bw = bw; q.hd = 34 / ppm; q.rh = Math.min(clamp(h * .057, 46, 64) / ppm, (2.74 - th - .16 - .30 - q.hd - .04) / n); q.x = LX - bw / 2; q.y = .30; const bt = q.y + q.hd + n * q.rh + .035; const m = Math.min(1.46 + d * Math.tan(5 * DEG), q.y + (h / 2 - 150) / ppm); this.cam0 = { x: LX, y: Math.min(1.46, m), z: Z0 + d, yaw: 0, p: Math.max(0, Math.atan((m - 1.46) / d)), fov: vf, d }; this.tit = { x: q.x, y: Math.min(bt + .12, 2.72 - th), h: th };
     } else { // quer: links Titel und Tafel, rechts geht es in die Tiefe
       const vf = 54, Fh = 2.50 + .72 * clamp((h - 390) / 370, 0, 1), d = Fh / 2 / Math.tan(vf / 2 * DEG), T = Math.tan(vf / 2 * DEG) * a, yaw = 7 * DEG, ed = Math.min(.26, .26 * a / 1.6); ppm = h / Fh; const at = (X) => d * Math.tan(-yaw + Math.atan(X * T)); // Bildstelle (-1 bis 1) -> Meter auf der Wand
-      const cx = X1 - at(ed), xl = cx + at(-.84), breit = X1 - .40 - xl; const oben = Math.min(2.66, 1.42 + (h / 2 - 14) / ppm), unten = Math.max(.16, 1.42 - (h / 2 - (h > 520 ? 84 : 12)) / ppm), platz = oben - unten - .15; th = Math.min(breit / BREITE, .66); q.rh = Math.min(clamp((h < 520 ? 41 : clamp(h * .062, 44, 64)) / ppm, .12, .30), (platz - .035 - Math.min(th, .34)) / (n + .66)); q.hd = q.rh * .66; this.quer = true; q.bw = Math.min(breit * .74, q.rh * 9.6); const bh = q.hd + n * q.rh + .035; th = Math.min(th, platz - bh); q.x = xl; const ges = th + .15 + bh; q.y = clamp(1.42 - ges / 2, unten, oben - ges); this.cam0 = { x: cx, y: 1.42, z: Z0 + d, yaw, p: 0, fov: vf, d }; this.tit = { x: xl + .33 * th * (cx - xl) / d, y: q.y + bh + .15, h: th };
+      const cx = X1 - at(ed), xl = cx + at(-.84), breit = X1 - .40 - xl; const oben = Math.min(2.66, 1.42 + (h / 2 - 14) / ppm), unten = Math.max(.16, 1.42 - (h / 2 - (h > 520 ? 84 : 12)) / ppm), platz = oben - unten - .15; th = Math.min(breit / BREITE, .66); q.rh = Math.min(clamp((h < 520 ? 41 : clamp(h * .062, 44, 64)) / ppm, .12, .30), (platz - .035 - Math.min(th, .34)) / (n + .66)); q.hd = q.rh * .66; this.quer = true; this.weit = .92 * d * T - at(-1) + .1; /* so weit nach links, dass von der Schrift vorher noch nichts im Bild ist */ q.bw = Math.min(breit * .74, q.rh * 9.6); const bh = q.hd + n * q.rh + .035; th = Math.min(th, platz - bh); q.x = xl; const ges = th + .15 + bh; q.y = clamp(1.42 - ges / 2, unten, oben - ges); this.cam0 = { x: cx, y: 1.42, z: Z0 + d, yaw, p: 0, fov: vf, d }; this.tit = { x: xl + .33 * th * (cx - xl) / d, y: q.y + bh + .15, h: th };
     }
     if (!this.shG) this.shadow(); this.drawBoard(q); { const { x, y, h } = this.tit, G = this.shG; this.sh.mesh.scale.set(G.bw * h, G.bh * h, 1); this.sh.x = x + (G.bw / 2 - .45) * h; this.sh.mesh.position.y = y + (G.bh / 2 - .55) * h; this.sh.z = Z0 + .004; let xx = x; for (const b of this.B) { b.x = xx + b.w * h / 2; b.y = y; xx += (b.w + LUECKE) * h; } }
     this.scribble(hoch ? null : { x0: q.x + q.bw + .10, x1: X1 - .12, y1: this.tit.y - .13 });
     // Blick auf ein leeres Stück Wand: Dort hängen die Zettel
-    this.cam1 = { ...this.cam0, x: this.cam0.x - (hoch ? 2.9 : 2.2 + 2.2 * a), yaw: 0, y: 1.40, ...(hoch ? { z: Z0 + 2.05, p: 0 } : {}) };
+    this.cam1 = { ...this.cam0, x: this.cam0.x - (hoch ? 2.9 : this.weit), yaw: 0, y: 1.40, ...(hoch ? { z: Z0 + 2.05, p: 0 } : {}) };
   }
 
   // Mit dickem Stift auf die Tapete geschrieben, darunter das Telefon
@@ -131,10 +131,10 @@ export class Foyer extends Level0 {
 
   // ---------- Bewegung ----------
   menu() { this.still = matchMedia('(prefers-reduced-motion:reduce)').matches; }
-  panel(on) { this.panTo = on ? 1 : 0; }
+  panel(on) { this.panTo = on ? 1 : 0; if (on && this.pose) this.schrift(this.pose); } // gleich an den richtigen Platz, sonst blitzt sie ein Bild lang vor dem Menü auf
   schau(x, y) { if (this.zx === undefined) this.mx = this.my = 0; this.zx = clamp(x, -1, 1); this.zy = clamp(y, -1, 1); }
   menuPose(t, dt = 0) {
-    this.layout(); const A = this.cam0, B = this.cam1; this.pan += clamp(this.panTo - this.pan, -dt * 1.9, dt * 1.9); const k = sm(clamp(this.pan, 0, 1)), L = (n) => A[n] + (B[n] - A[n]) * k, o = { x: L('x'), y: L('y'), z: L('z'), yaw: L('yaw'), p: L('p'), fov: A.fov, sway: (1 - .8 * k) * (this.still ? 0 : 1) }; this.licht = 1 + .55 * k; if (this.still) this.pan = this.panTo;
+    this.layout(); const A = this.cam0, B = this.cam1; this.pan += clamp(this.panTo - this.pan, -dt * 1.5, dt * 1.5); const k = sm(clamp(this.pan, 0, 1)), L = (n) => A[n] + (B[n] - A[n]) * k, o = { x: L('x'), y: L('y'), z: L('z'), yaw: L('yaw'), p: L('p'), fov: A.fov, sway: (1 - .8 * k) * (this.still ? 0 : 1) }; this.licht = 1 + .55 * k; if (this.still) this.pan = this.panTo;
     if (this.zx !== undefined && !this.still) { // mit der Maus ein Stück um den Titel herumgehen, die Wand bleibt dabei stehen
       const u = Math.min(1, dt * 2.4), f = (1 - k) * (this.out ? Math.max(0, 1 - this.out.t * 3) : 1); this.mx += (this.zx - this.mx) * u; this.my += (this.zy - this.my) * u; const ax = this.mx * (this.quer ? .18 : .05) * f, ay = -this.my * (this.quer ? .08 : .04) * f; o.x += ax; o.y += ay; o.yaw += Math.atan(ax / A.d); o.p -= Math.atan(ay / A.d); }
     this.moveLetters(t, dt); if (this.ar) { const y = this.q.y + this.q.bh - this.q.hd - (this.hov + .5) * this.q.rh; this.arrowY = this.arrowY === null || this.arrowY === undefined ? y : this.arrowY + (y - this.arrowY) * Math.min(1, dt * 18); this.ar.mesh.position.y = this.arrowY; }
@@ -142,8 +142,14 @@ export class Foyer extends Level0 {
     if (this.zuck > 0) { this.zuck -= dt; const v = this.zuck > 0 && Math.floor(this.zuck * 26) % 2 ? 1 - .5 * this.g.set.flash : 1; for (const l of this.nah) l.on = v; }
     if (this.seq && (this.seqT -= dt) <= 0) { const s = this.seq.next(); if (s.done) this.seq = null; else this.seqT = s.value; }
     if (this.out) { // erst durch die Wand, dahinter durch den Boden
-      const O = this.out; O.t += dt; const e = Math.min(1, O.t / .85), v = e * e * e, w = 1 - (1 - e) * (1 - e), f = Math.max(0, O.t - .85); o.z += (Z0 - .5 - o.z) * v - f * 1.6; o.yaw *= 1 - w; o.p *= 1 - w; o.fov = A.fov + 24 * v; o.sway = 1 - e; o.y -= f * f * 9; o.p -= f * .7; o.r = f * .5; if (!O.durch && o.z < Z0 + .05) { O.durch = true; this.g.glitch = .75; } this.g.blackV = o.y < .25 ? 1 : 0; if (o.y < -.4) { const q = O.fertig; O.fertig = null; q?.(); } }
-    return o;
+      const O = this.out; O.t += dt; const e = Math.min(1, O.t / .85), v = e * e * e, w = 1 - (1 - e) * (1 - e), f = Math.max(0, O.t - .85); o.z += (Z0 - .5 - o.z) * v - f * 1.6; o.yaw *= 1 - w; o.p *= 1 - w; o.fov = A.fov + 24 * v; o.sway = 1 - e; o.y -= f * f * 9; o.p -= f * .7; o.r = f * .5; if (o.z < Z0 + .2) this.g.ui.wand.los(); if (!O.durch && o.z < Z0 + .05) { O.durch = true; this.g.glitch = .75; } this.g.blackV = o.y < .25 ? 1 : 0; if (o.y < -.4) { const q = O.fertig; O.fertig = null; q?.(); } }
+    this.schrift(o); return o;
+  }
+  // Wo die Schrift an der zweiten Wand gerade im Bild steht (Zentralprojektion der Wand, einmal in Ruhe und einmal jetzt)
+  schrift(o) {
+    const W = this.g.ui.wand; this.pose = o; if (this.pan <= 0 && this.panTo <= 0) { W.los(); return; } if (this.pan >= 1 && !this.out) { W.haft(null); return; }
+    const w = innerWidth, h = innerHeight, M = (c) => { const f = h / 2 / Math.tan(c.fov / 2 * DEG), cy = Math.cos(c.yaw), sy = Math.sin(c.yaw), cp = Math.cos(c.p), sp = Math.sin(c.p), R = [[cy, 0, -sy], [sy * sp, cp, cy * sp], [sy * cp, -sp, cy * cp]].map((v) => [v[0], v[1], v[2] * (Z0 - c.z) - v[0] * c.x - v[1] * c.y]), [X, Y, Z] = R; return new THREE.Matrix3().set(...X.map((v, i) => f * v - w / 2 * Z[i]), ...Y.map((v, i) => -f * v - h / 2 * Z[i]), ...Z.map((v) => -v)); };
+    const e = M(o).multiply(M(this.cam1).invert()).elements; W.haft([e[0], e[3], e[6], e[1], e[4], e[7], e[2], e[5], e[8]]);
   }
   // Losgehen: Die Kamera läuft in die Wand und fällt hindurch
   exit() { this.ruhe(); if (this.still) return Promise.resolve(); const A = this.g.audio; A.play('whoosh', { vol: .8, rate: .62 }); A.play('glitch1', { vol: .45, delay: .75 }); A.play('fallen', { vol: .8, delay: .95 }); return new Promise((ok) => { this.out = { t: 0, fertig: ok }; setTimeout(ok, 2600); }); }

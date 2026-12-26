@@ -22,9 +22,17 @@ export class Wand {
   vor(id) { const u = asset(`assets/wand/${ort(id)[0]}.webp`); if (this.u !== u) { this.u = u; this.im = new Image(); this.im.src = u; } return u; }
   // Vor jedem Aufschlagen: Wand, Schreibzeug, und ob daneben das Spiel weiterläuft
   an() {
-    const g = this.g, menu = g.state === 'menu', id = menu ? 0 : g.level?.id, neu = !this.offen(), C = this.pan.classList; C.remove('stift', 'kreide', 'edding', 'kratz'); C.add('wand', ort(id)[1]); C.toggle('spiel', !menu); C.toggle('neben', g.state === 'pause' && !!g.mp.an);
+    const g = this.g, menu = g.state === 'menu', id = menu ? 0 : g.level?.id, neu = !this.offen(), C = this.pan.classList; this.los(); C.remove('stift', 'kreide', 'edding', 'kratz'); C.add('wand', ort(id)[1]); C.toggle('spiel', !menu); C.toggle('neben', g.state === 'pause' && !!g.mp.an);
     if (!menu) { this.bild.style.backgroundImage = `url("${this.vor(id)}")`; this.regler(); if (neu) this.rausch(); } return neu;
   }
+  // Die Schrift klebt an der echten Wand: Solange die Kamera schwenkt, wandert sie mit ihr ins Bild und wieder hinaus. H bildet den Platz in Ruhe auf den Platz jetzt ab (3x3, zeilenweise)
+  haft(H) {
+    const P = this.pan; if (!H) { if (this.hm) { this.hm = false; P.style.transform = ''; P.style.willChange = ''; } return; }
+    this.hm = true; const k = 1 / H[8]; P.style.willChange = 'transform'; P.style.transform = `matrix3d(${[H[0], H[3], 0, H[6], H[1], H[4], 0, H[7], 0, 0, 1 / k, 0, H[2], H[5], 0, H[8]].map((v) => (v * k).toFixed(9)).join()})`;
+  }
+  // Beim Schließen bleibt sie stehen, bis die Kamera weg ist
+  bleib() { const g = this.g, C = this.pan.classList; if (g.state !== 'menu' || !C.contains('on') || C.contains('spiel') || g.level?.still || !g.level?.pan) return; C.add('weg'); this.pan.inert = true; }
+  los() { const P = this.pan; if (this.hm) this.haft(null); P.classList.remove('weg'); P.inert = false; this.hm = false; P.style.transform = ''; }
   offen() { return this.pan.classList.contains('on') && this.pan.classList.contains('wand'); }
   gekritzel() { return txt(ort(this.g.state === 'menu' ? 0 : this.g.level?.id)[2]); }
   // Helligkeit und Bandfilter wirken auch auf das Foto, damit man beim Einstellen etwas sieht

@@ -22,6 +22,7 @@ void main(){
   vec2 g=a-vec2(${(FB / 2 - .07).toFixed(3)},${(FH / 2 - .07).toFixed(3)}); float rah=max(g.x,g.y); float mitte=h1(z*7.)<.72?abs(p.x)-.028:abs(p.x+.30)-.024; if(art>9.5) mitte=9.; if(uAuf>.01&&art>19.5) mitte=9.;
   float dist=length(vL-vC); vec3 c;
   float fig=0.,hand=0.,fs=0.; for(int i=0;i<6;i++) if(abs(uFig[i].x-id)<.5&&uFig[i].y>.001){ fig=uFig[i].y; hand=uFig[i].z; fs=float(i)+1.; }
+  if(fig>.01&&art>9.5&&art<19.5) art=3.; // steht einer da, sieht man nur noch ihn
   // Leibung: Das Glas sitzt zehn Zentimeter tief
   vec3 P=vL+V*(.10/max(-V.z,.05)); vec2 gl=abs(P.xy)-vec2(${(FB / 2 - .07).toFixed(3)},${(FH / 2 - .07).toFixed(3)});
   if(rah>0.||mitte<0.&&rah<=0.){ c=vec3(.010,.011,.012)+vec3(.030,.028,.028)*sky*tief*(p.y>0.?.6:1.); }
@@ -49,7 +50,7 @@ void main(){
     vec3 fv=vW-uFlPos; fv.xz-=uS*floor(fv.xz/uS+.5); float fd=length(fv); if(uFl.x>0.&&art<19.5) c+=vec3(1.,.93,.8)*uFl.x*smoothstep(.90,.985,dot(fv/fd,uFlDir))/(1.+fd*fd)*.05;
   }
   // Rollladen: Lamellen von oben, unten eine Leiste
-  float zu=vR; if(zu>.002&&g.x<.012&&rah<.02){ float unt=mix(${(FH / 2 - .06).toFixed(3)},${(-FH / 2 + .06).toFixed(3)},zu); if(p.y>unt){ float s=(p.y-unt)/.062, f=fract(s); vec3 b=mix(vec3(.30,.29,.265),vec3(.24,.25,.235),h1(z*23.))*(.72+.42*sin(f*3.14159))*(1.-.55*smoothstep(.90,.97,f)); b*=.82+.28*ns(vec2(p.x*3.,floor(s)*1.7+z*9.)); if(p.y-unt<.05) b=vec3(.10,.10,.095); float ro=smoothstep(.62,.8,ns(p*vec2(6.,2.)+z*30.)); b=mix(b,vec3(.17,.085,.04),ro*.6); c=b*(.018+.60*sky*tief); vec3 fv=vW-uFlPos; fv.xz-=uS*floor(fv.xz/uS+.5); float fd=length(fv); c+=b*vec3(1.,.93,.8)*uFl.x*smoothstep(.90,.985,dot(fv/fd,uFlDir))*2.2/(1.+fd*fd*.35); if(art>9.5&&f>.93&&zu>.98) c+=(art>19.5?vec3(.10,.55,.52):art>10.5&&art<12.5?vec3(.55,.36,.12):vec3(.06,.07,.07))*.34; } else if(p.y>unt-.05&&zu<.98) c*=.45; }
+  float zu=vR; if(zu>.002&&g.x<.012&&rah<.02){ float unt=mix(${(FH / 2 - .06).toFixed(3)},${(-FH / 2 + .06).toFixed(3)},zu); if(p.y>unt){ float s=(p.y-unt)/.062, f=fract(s); vec3 b=mix(vec3(.30,.29,.265),vec3(.24,.25,.235),h1(z*23.))*(.72+.42*sin(f*3.14159))*(1.-.55*smoothstep(.90,.97,f)); b*=.82+.28*ns(vec2(p.x*3.,floor(s)*1.7+z*9.)); if(p.y-unt<.05) b=vec3(.10,.10,.095); float ro=smoothstep(.62,.8,ns(p*vec2(6.,2.)+z*30.)); b=mix(b,vec3(.17,.085,.04),ro*.6); c=b*(.018+.60*sky*tief); vec3 fv=vW-uFlPos; fv.xz-=uS*floor(fv.xz/uS+.5); float fd=length(fv); c+=b*vec3(1.,.93,.8)*uFl.x*smoothstep(.90,.985,dot(fv/fd,uFlDir))*2.2/(1.+fd*fd*.35); } else if(p.y>unt-.05&&zu<.98) c*=.45; }
   outC=vec4(c,1.);
 }`;
 

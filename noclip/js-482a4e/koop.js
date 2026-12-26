@@ -5,8 +5,8 @@ import { Netz, neuerCode, sauber, nameOk, takt } from './netz.js';
 import { Freund } from './freund.js';
 import { txt, levelName } from './text.js';
 const V = THREE.Vector3, r2 = (v) => Math.round(v * 100) / 100, zahl = (v, d = 0) => (Number.isFinite(v) ? v : d), dreh = (a) => a - Math.PI * 2 * Math.round(a / (Math.PI * 2));
-export const VERSION = '4', WEB = 'https://mcmess007-wq.github.io/messi.github.io/noclip/';
-const RUHIG = ['roam', 'alert', 'search'], RUHIGW = ['lurk', 'hunt', 'peek', 'crawl'], MERKEN = new Set(['adv', 'nimm', 'kasten', 'hebel', 'zu', 'dampf', 'rollo', 'fenster', 'sort', 'frei', 'tuer']);
+export const VERSION = '5', WEB = 'https://mcmess007-wq.github.io/messi.github.io/noclip/';
+const RUHIG = ['roam', 'alert', 'search'], RUHIGW = ['lurk', 'hunt', 'peek', 'crawl'], MERKEN = new Set(['adv', 'nimm', 'kasten', 'hebel', 'zu', 'dampf', 'rollo', 'fenster', 'ziel', 'sort', 'frei', 'tuer']);
 
 export class Koop {
   constructor(g) {
@@ -106,6 +106,7 @@ export class Koop {
   t_schleuse(k) { const L = this.g.level; if (L.id === 3) L.mit(k); }
   t_alarm(k) { const L = this.g.level; if (L.id === 999) L.mit(k); }
   t_rollo([n, z], v, still) { const L = this.g.level; if (L.id === 188) L.rollo(n, !!z, still); }
+  t_ziel(n) { const L = this.g.level; if (L.id === 188) L.neuZiel(n); }
   t_fenster(d, v, still) { const L = this.g.level; if (L.id === 188) L.gefunden(still); }
   t_vcr({ i, id }, v) { const g = this.g, T = g.ents.tvs[i], p = g.player; if (!g.inv.seen.includes(id)) g.inv.seen.push(id); if (!g.save.tapes.includes(id)) { g.save.tapes.push(id); g.store(); } if (T && !g.playing && [0, 1, 2, 3, 4, 5].includes(id) && g.world.dist(p.x, p.z, T.x, T.z) < 12) { g.playing = { T, id }; g.run(g.tapes.play(T, id)); } }
   t_sort(L0) { const F = this.g.level.fin; if (!F || !Array.isArray(L0)) return; for (const i of L0) if (F.slots[i]) { F.placed.add(i); F.slots[i].show = true; if (!this.g.inv.tape.includes(i)) this.g.inv.tape.push(i); } }
