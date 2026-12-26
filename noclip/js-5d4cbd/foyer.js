@@ -118,7 +118,7 @@ export class Foyer extends Level0 {
     if (!this.shG) this.shadow(); this.drawBoard(q); { const { x, y, h } = this.tit, G = this.shG; this.sh.mesh.scale.set(G.bw * h, G.bh * h, 1); this.sh.x = x + (G.bw / 2 - .45) * h; this.sh.mesh.position.y = y + (G.bh / 2 - .55) * h; this.sh.z = Z0 + .004; let xx = x; for (const b of this.B) { b.x = xx + b.w * h / 2; b.y = y; xx += (b.w + LUECKE) * h; } }
     this.scribble(hoch ? null : { x0: q.x + q.bw + .10, x1: X1 - .12, y1: this.tit.y - .13 });
     // Blick auf ein leeres Stück Wand: Dort hängen die Zettel
-    this.cam1 = { ...this.cam0, x: this.cam0.x - (hoch ? 2.9 : 2.2 + 2.2 * a), yaw: 0, y: 1.40 };
+    this.cam1 = { ...this.cam0, x: this.cam0.x - (hoch ? 2.9 : 2.2 + 2.2 * a), yaw: 0, y: 1.40, ...(hoch ? { z: Z0 + 2.05, p: 0 } : {}) };
   }
 
   // Mit dickem Stift auf die Tapete geschrieben, darunter das Telefon
