@@ -58,7 +58,7 @@ function treffer(s, i, m, ein, ev, px, o = {}) {
 }
 
 function rolleEin(s, k, i, ein, ev) { // Eingaben merken: Tasten 7 Bilder lang, Richtungen für Gesten
-  const vor = k.hs.length ? k.hs[k.hs.length - 1] : 0, neuT = ein & ~vor; k.hs.push(ein); if (k.hs.length > 22) k.hs.shift(); const T = neuT & (B.P | B.K | B.S | B.T | B.X); if (T) { k.bb = k.bt > 5 ? k.bb | T : T; k.bt = 8; } else if (k.bt > 0 && --k.bt === 0) k.bb = 0;
+  const vor = k.hs.length ? k.hs[k.hs.length - 1] : 0, neuT = ein & ~vor; k.hs.push(ein); if (k.hs.length > 22) k.hs.shift(); const T = neuT & (B.P | B.K | B.S | B.T | B.X); if (T) { k.bb = k.bt > 5 ? k.bb | T : T; k.bt = 10; } else if (k.bt > 0 && --k.bt === 0) k.bb = 0;
   if (neuT & (B.L | B.R)) { const d = neuT & B.R ? 1 : -1; if (k.dd === d && k.dt > 0) { k.dt = 0; k.dash = d; } else { k.dd = d; k.dt = 13; k.dash = 0; } } else { k.dash = 0; if (k.dt > 0) k.dt--; } if (neuT & B.U) k.up = 7; else if (k.up > 0) k.up--; return neuT;
 }
 
@@ -130,6 +130,8 @@ export function schritt(s, e, ev) {
   for (const p of s.pr) { if (p.tot) { p.tot++; continue; } const q = KERLE[p.ch].mv.S0.proj; p.f++; if (p.cd > 0) p.cd--; p.x += p.vx; if (q.g) { p.vy -= q.g; p.y += p.vy; if (p.y < q.h) { p.y = q.h; p.vy = q.bo; ev.push({ t: 'huepf', x: p.x, y: p.y, ch: p.ch }); } } if (p.f > p.t || abs(p.x) > WAND + 1.4) { p.tot = 1; ev.push({ t: 'weg', x: p.x, y: p.y, ch: p.ch }); continue; }
     const g = s.A[1 - p.i], gm = move(g); if (p.cd > 0 || g.inv > 0 || g.st === 'liegt' || g.st === 'auf' || g.st === 'gegriffen' || (g.st === 'flug' && g.jug >= 3) || (gm && gm.inv && g.f <= gm.inv[1])) continue; if (trifft([p.x - q.w, p.x + q.w, p.y - q.h, p.y + q.h], koerper(g))) { treffer(s, p.i, { ...q, chip: .15 }, E[1 - p.i], ev, p.x - p.vx * 6, { hx: p.x, hy: p.y, proj: 1, n: 'S0' }); if (--p.hit <= 0) p.tot = 1; else { p.cd = 14; p.vx *= .8; } } }
   for (const p of s.pr) for (const r of s.pr) if (!p.tot && !r.tot && p.i < r.i && abs(p.x - r.x) < .5 && abs(p.y - r.y) < .7) { p.hit--; r.hit--; if (p.hit <= 0) p.tot = 1; else p.cd = 8; if (r.hit <= 0) r.tot = 1; else r.cd = 8; ev.push({ t: 'weg', x: (p.x + r.x) / 2, y: p.y, ch: p.ch }, { t: 'weg', x: (p.x + r.x) / 2, y: r.y, ch: r.ch }); }
+  // Wird der Werfer mitten im Griff getroffen, kommt der andere frei
+  for (const i of [0, 1]) { const k = s.A[i]; if (k.st === 'gegriffen' && s.A[1 - i].st !== 'greift') { setz(k, k.y > 0 ? 'luft' : 'steh'); k.vx = k.vy = 0; k.bb = 0; } }
   // Strahl schluckt Geschosse
   for (const i of [0, 1]) { const k = s.A[i], m = move(k); if (m && m.sup && k.f > m.s && k.f < m.n1) for (const p of s.pr) if (p.i !== i && !p.tot && (p.x - k.x) * k.face > 0) { p.tot = 1; ev.push({ t: 'weg', x: p.x, y: p.y, ch: p.ch }); } }
   s.pr = s.pr.filter((p) => p.tot < 2);

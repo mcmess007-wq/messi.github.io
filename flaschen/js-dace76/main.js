@@ -1,7 +1,7 @@
 // Start, Menü-Hintergrund, Kampfablauf, Räume
 import * as THREE from '../lib/three.module.min.js';
 import { Gfx } from './gfx.js'; import { Ton } from './audio.js'; import { Ui } from './ui.js'; import { Eingabe, Touch } from './input.js'; import { Szene } from './szene.js'; import { Finisher } from './finish.js'; import { Arena } from './arena.js'; import { Vogel } from './vogel.js'; import { Flasche, POSE } from './flasche.js'; import { Ki } from './ki.js'; import { Lokal, Online } from './match.js'; import { neu } from './sim.js'; import { Netz, neuerCode, sauber, nameOk, takt } from './netz.js'; import { AUSSEHEN, REIHE } from './aussehen.js'; import { damp, clamp } from './util.js';
-const VERSION = 2, U = new URLSearchParams(location.search), $ = (i) => document.getElementById(i), LS = 'pfandkampf';
+const VERSION = 3, U = new URLSearchParams(location.search), $ = (i) => document.getElementById(i), LS = 'pfandkampf';
 const grob = matchMedia('(pointer:coarse)').matches, set = { lang: 'en', q: grob ? 'mid' : 'high', musik: .6, sfx: .85, beben: 1, ch: 0, geg: 1, stufe: 1, arena: 'kiosk', name: '' }; try { if (localStorage.getItem('claudegames_sprache') === 'de') set.lang = 'de'; Object.assign(set, JSON.parse(localStorage.getItem(LS) || '{}')); } catch (e) { /* neu */ } if (U.get('q')) set.q = U.get('q');
 
 class Schau { // Kulisse hinter Menü und Auswahl
@@ -69,18 +69,18 @@ class Spiel {
 
   // ---------- Bildschleife ----------
   schleife(jetzt) {
-    requestAnimationFrame((t) => this.schleife(t)); const dt0 = Math.min(.1, (jetzt - (this.jetzt ?? jetzt)) / 1000); this.jetzt = jetzt; if (window.HALT) return; this.schritt(dt0);
+    requestAnimationFrame((t) => this.schleife(t)); const roh = (jetzt - (this.jetzt ?? jetzt)) / 1000; this.jetzt = jetzt; if (window.HALT) return; if (!document.hidden) this.g.regel(roh, !this.szene || !this.m || this.halt || this.m.s.ph !== 'kampf'); this.schritt(Math.min(.1, roh));
   }
   // Online läuft der Kampf nach der echten Uhr weiter, auch wenn dieses Gerät langsam malt oder das Fenster verdeckt ist. Sonst bremst einer den anderen aus
-  rechne(E) {
-    const m = this.m, t = performance.now(); if (!m?.setz) return; this.acc = Math.min(this.acc + (t - (this.uhr ?? t)) / 1000, .6); this.uhr = t; if (!this.nebenbei) this.nebenbei = takt(30, () => { if (this.m?.setz && this.szene && performance.now() - this.uhr > 70) this.rechne((x, s) => this.melde(x, s)); });
+  rechne(E, bildzeit) { // bildzeit: Zeitstempel des Bildes. Er läuft gleichmäßiger als performance.now(), sonst zittert die Bewegung
+    const m = this.m, t = bildzeit ?? performance.now(); if (!m?.setz) return; this.acc = Math.max(-.05, Math.min(this.acc + (t - (this.uhr ?? t)) / 1000, .6)); this.uhr = t; if (!this.nebenbei) this.nebenbei = takt(30, () => { if (this.m?.setz && this.szene && performance.now() - this.uhr > 70) this.rechne((x, s) => this.melde(x, s)); });
     while (this.acc >= 1 / 60) { this.acc -= 1 / 60; m.tick(E); if (m.rn - m.n > 6 && m.da > m.n + 2) m.tick(E); }
   }
   schritt(dt) {
-    this.g.regel(dt); if (this.szene) {
+    if (this.szene) {
       const m = this.m, on = this.art === 'online'; if (this.ein.an && this.ein.pause()) this.pause(); if (m && (!this.halt || on)) {
-        const E = (x, s) => this.melde(x, s); if (on) this.rechne(E); else { this.acc = Math.min(this.acc + dt, .1); while (this.acc >= 1 / 60) { this.acc -= 1 / 60; m.tick(E); } } if (on) { const p = [...(this.z?.peers.values() || [])][0]; if (p) this.wegN = null; this.ui.warte(this.wegN ? this.ui.t.weg(this.wegN) : m.wart > 50 ? this.ui.t.warteA(p?.name || '…') : ''); }
-        this.szene.glatt = m.gl; this.szene.bild(dt, m.s, m.vor, this.acc * 60); this.ui.hudBild(m.s, dt); if (this.phA !== m.s.ph) { this.phA = m.s.ph; if (m.s.ph !== 'letzte' && this.ui.fw) { this.ui.fw = null; if (this.ui.u.querySelector('.finwahl')) this.ui.leer(); } this.touchAn(); } } else if (m) { /* Pause: Bild steht */ }
+        const E = (x, s) => this.melde(x, s); if (on) this.rechne(E, this.jetzt); else { this.acc = Math.min(this.acc + dt, .1); while (this.acc >= 1 / 60) { this.acc -= 1 / 60; m.tick(E); } } if (on) { const p = [...(this.z?.peers.values() || [])][0]; if (p) this.wegN = null; this.ui.warte(this.wegN ? this.ui.t.weg(this.wegN) : m.wart > 50 ? this.ui.t.warteA(p?.name || '…') : ''); }
+        this.szene.glatt = m.gl; this.szene.bild(dt, m.s, m.vor, clamp(this.acc * 60)); this.ui.hudBild(m.s, dt); if (this.phA !== m.s.ph) { this.phA = m.s.ph; if (m.s.ph !== 'letzte' && this.ui.fw) { this.ui.fw = null; if (this.ui.u.querySelector('.finwahl')) this.ui.leer(); } this.touchAn(); } } else if (m) { /* Pause: Bild steht */ }
     } else this.schau?.bild(dt);
   }
 }
@@ -93,5 +93,5 @@ addEventListener('hashchange', () => { const c = sauber(location.hash.slice(1));
 (async () => {
   const ui = S.ui; ui.ladeStand(.1, ui.t.ladt); const F = ['400 40px dela', '600 20px sofia', '900 20px sofia', '20px bon', ...['kola', 'pepzi', 'spritz', 'fanta', 'bulle', 'monsta', 'kapri', 'alm'].map((k) => '40px l_' + k)];
   for (const k of ['kola', 'pepzi', 'spritz', 'fanta', 'bulle', 'monsta', 'kapri', 'alm']) document.fonts.add(new FontFace('l_' + k, `url(assets-5d23fd/font/l_${k}.woff2)`)); await Promise.all([Promise.all(F.map((f) => document.fonts.load(f, 'Aa€').catch(() => 0))).then(() => ui.ladeStand(.4)), S.ton.laden(set.lang).then(() => ui.ladeStand(.7)).catch((e) => console.warn('Ton', e.message))]);
-  const c = sauber(location.hash.slice(1)); S.schauZu('menue'); if (c.length === 5) ui.freunde(c); else ui.menue(); ui.ladeStand(1); requestAnimationFrame((t) => S.schleife(t)); await neuesBild(); ui.lade.classList.add('weg'); window.BEREIT = 1;
+  const c = sauber(location.hash.slice(1)); S.schauZu('menue'); if (c.length === 5) ui.freunde(c); else ui.menue(); ui.ladeStand(1); requestAnimationFrame((t) => S.schleife(t)); await neuesBild(); ui.lade.classList.add('weg'); window.BEREIT = 1; S.g.onHinweis = (k) => ui.hinweis(ui.t.leistung[k], 14); if (S.g.weich && !S.g.voll) S.g.onHinweis('weich');
 })();
