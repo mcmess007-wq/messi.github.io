@@ -6,7 +6,7 @@ import { Freund } from './freund.js';
 import { txt, levelName } from './text.js';
 import { W } from './world.js';
 const V = THREE.Vector3, r2 = (v) => Math.round(v * 100) / 100, zahl = (v, d = 0) => (Number.isFinite(v) ? v : d), dreh = (a) => a - Math.PI * 2 * Math.round(a / (Math.PI * 2));
-export const VERSION = '8', WEB = 'https://mcmess007-wq.github.io/messi.github.io/noclip/';
+export const VERSION = '10', WEB = 'https://mcmess007-wq.github.io/messi.github.io/noclip/';
 const RUHIG = ['roam', 'alert', 'search'], RUHIGW = ['lurk', 'hunt', 'peek', 'crawl'], MERKEN = new Set(['adv', 'nimm', 'kasten', 'hebel', 'zu', 'dampf', 'rollo', 'fenster', 'ziel', 'sort', 'frei', 'tuer', 'neu', 'wand']), ALT = new Set(['kasten', 'hebel', 'zu', 'dampf', 'rollo', 'fenster', 'ziel']); // ALT: gilt nur bis zum nächsten 'neu' (alle tot, Level zurückgesetzt)
 const wie = (o) => JSON.stringify([o.a, o.d, zahl(o.z)]);
 
@@ -22,6 +22,7 @@ export class Koop {
   }
   nebenher() { const g = this.g, n = performance.now(), s = Math.min(1, this.nh ? (n - this.nh) / 1000 : .2); this.nh = n; const k = g.skip; g.skip = true; try { for (let t = s; t > .01; t -= .05) g.tick(Math.min(.05, t)); } finally { g.skip = k; } g.last = performance.now(); }
   get host() { return this.n.isHost; }
+  get platz() { return this.an ? Math.max(0, this.n.alle.findIndex((q) => q.ich)) : 0; }
   name(id) { return this.n.peers.get(id)?.name || '?'; }
   // Freunde in derselben Ebene
   get da0() { return [...this.F.values()].filter((f) => f.E === this.E && f.seit > .2); }
@@ -105,6 +106,8 @@ export class Koop {
   // Alle waren tot: Das Level fängt für alle gleich wieder an. Wer hier doch noch lebt, kommt mit an den Anfang, sonst stünde er hinter einer Sperre
   t_neu(n, v, still) { const g = this.g, L = g.level; if (!L.zurueck || !(n > (L.zn || 0))) return; L.zn = n; L.zurueck(); g.checkpoint(); if (still || !['play', 'pause', 'read'].includes(g.state)) return; if (g.call) g.hang(false); g.player.grab = false; g.endFlows(); L.respawn(true); if (g.state === 'play') g.run(g.wake(2.2)); }
   t_dampf(i, v, still) { const L = this.g.level; if (L.id === 3 && L.gates[i]) L.open(L.gates[i], still); }
+  t_rutort(o) { const L = this.g.level; if (L.id === 2 && Array.isArray(o)) L.rutscheVon(o); }
+  t_deckel() { const L = this.g.level; if (L.id === 2) L.deckel(true); }
   t_abfluss() { const L = this.g.level; if (L.id === 2) L.exit(true); }
   t_druck() { const L = this.g.level; if (L.id === 3) L.welle(); }
   // Einer rutscht, alle rutschen
@@ -140,9 +143,11 @@ export class Koop {
 
   // ---------- Tod ----------
   // Aufwachen bei einem Freund, die Geschichte läuft weiter. In den Verfolgungen fängt jeder für sich noch einmal an
-  hilfe() { return this.an && !this.lokal && this.leben.length > 0 || (this.an && this.halb && this.g.level.stage < 3 && this.leben.length > 0); }
+  hilfe() { return this.an && !this.lokal && this.leben.length > 0 || (this.an && this.halb && this.g.level.stage < 3 && this.leben.length > 0) || this.durch.length > 0; }
+  // Garage: Freunde, die schon hinter dem Tor sind. Wer davor stirbt, wacht bei ihnen im Tunnel auf und muss nicht allein noch einmal von vorn
+  get durch() { const L = this.g.level; return this.an && L?.id === 1 && L.stage === 3 ? this.leben.filter((f) => f.b === 'tor' || f.b === 'raus') : []; }
   beiFreund() {
-    const g = this.g, w = g.world, p = g.player, L = g.level, h = this.mon, F = this.leben.sort(() => Math.random() - .5); for (const f of F) for (const [a, b] of [[4, 10], [2, 14]]) for (let i = 0; i < 90; i++) { const q = Math.random() * 6.283, r = a + Math.random() * (b - a), x = w.wrap(f.x + Math.cos(q) * r), z = w.wrap(f.z + Math.sin(q) * r); if (g.field.sdfAt(x, z) < .5 || (L.isPool?.(x, z) && i < 70)) continue; if (h?.active !== false && this.monDa && w.dist(x, z, h.x, h.z) < 9) continue; const P = w.path(x, z, f.x, f.z); if (!P || P.length > 40) continue; const c = { x, z }; w.collide(c, .3, 0, 1.65); p.reset(w.wrap(c.x), w.wrap(c.z), Math.atan2(-w.d(c.x, f.x), -w.d(c.z, f.z))); p.floorY = L.floorAt ? L.floorAt(p.x, p.z) : 0; return true; } return false;
+    const g = this.g, w = g.world, p = g.player, L = g.level, h = this.mon; if (this.durch.length) { L.insTor(); return true; } const F = this.leben.sort(() => Math.random() - .5); for (const f of F) for (const [a, b] of [[4, 10], [2, 14]]) for (let i = 0; i < 90; i++) { const q = Math.random() * 6.283, r = a + Math.random() * (b - a), x = w.wrap(f.x + Math.cos(q) * r), z = w.wrap(f.z + Math.sin(q) * r); if (g.field.sdfAt(x, z) < .5 || (L.isPool?.(x, z) && i < 70)) continue; if (h?.active !== false && this.monDa && w.dist(x, z, h.x, h.z) < 9) continue; const P = w.path(x, z, f.x, f.z); if (!P || P.length > 40) continue; const c = { x, z }; w.collide(c, .3, 0, 1.65); p.reset(w.wrap(c.x), w.wrap(c.z), Math.atan2(-w.d(c.x, f.x), -w.d(c.z, f.z))); p.floorY = L.floorAt ? L.floorAt(p.x, p.z) : 0; return true; } return false;
   }
   // Zuschauen, bis man wieder aufwacht (Albtraum)
   *zuschauen(s) { const g = this.g, p = g.player, w = g.world; this.st = 2; g.state = 'cut'; g.blackV = 0; g.fade = 1; g.freshN = 4; let f = null, t = 0, yaw = 0; g.camOv = (c, dt) => { if (!f || !this.leben.includes(f)) f = this.leben[0]; if (!f) return; p.x = f.x; p.z = f.z; p.floorY = f.y; yaw += dreh(f.w - yaw) * Math.min(1, dt * 3); const sx = Math.sin(yaw), sz = Math.cos(yaw), d = Math.min(2.1, Math.max(.3, g.field.rayDist(f.x, f.z, sx, sz, 2.4) - .25)); c.position.set(p.x + sx * d, f.y + 1.95, p.z + sz * d); c.rotation.set(-.16, yaw, 0, 'YXZ'); }; let n = 0; while (t < s) { const dt = (yield) || .016; t += dt; if (!this.leben.length) { this.st = 1; g.camOv = null; return false; } if ((n -= dt) < 0) { n = 3; g.hint(txt('Du schaust {0} zu. In {1} s wachst du wieder auf.', this.name((f || this.leben[0]).id), Math.ceil(s - t)), 3.5); } } g.camOv = null; this.st = 0; return true; }
@@ -154,7 +159,7 @@ export class Koop {
   }
   update(dt) {
     if (!this.an) return; const g = this.g, L = g.level, p = g.player; if (!L || L.id === 'home') { for (const f of this.F.values()) f.aus(); return; }
-    this.pT = (this.pT || 0) - dt; if (this.pT <= 0 && this.lief) { this.pT = 1 / 14; const s = g.state === 'dead' ? 1 : this.st || 0, h = g.hunter; this.n.flink('p', { E: this.E, k: this.sd, x: r2(p.x), z: r2(p.z), y: r2(p.floorY), w: r2(dreh(p.yaw)), n: r2(p.pitch), c: r2(p.cr), r: p.run && p.speed > 2.6 ? 1 : 0, l: p.flash ? 1 : 0, h: p.hidden ? g.ents.lockers.indexOf(p.hidden.L) : -1, s, b: this.hier, t: g.call ? 1 : 0, ...(this.lokal && h.active && h.state !== 'stare' ? { m: [r2(h.x), r2(h.z), r2(dreh(h.yaw)), r2(h.sp), h.state === 'kill' ? 2 : 1] } : {}) }); if (this.mein && !this.lokal && this.lief) this.n.flink('m', this.monStand()); }
+    this.pT = (this.pT || 0) - dt; if (this.pT <= 0 && this.lief) { this.pT = 1 / 14; const s = g.state === 'dead' ? 1 : this.st || 0, h = g.hunter; const O = L.ort /* noch in der Rutsche oder im Fall */, q = O && !O.weg ? O : null; this.n.flink('p', { E: this.E, k: this.sd, x: r2(q ? q.x : p.x), z: r2(q ? q.z : p.z), y: r2(q ? q.y : p.floorY), w: r2(dreh(p.yaw)), n: r2(p.pitch), c: r2(p.cr), r: p.run && p.speed > 2.6 ? 1 : 0, l: p.flash ? 1 : 0, h: O?.weg ? 99 : p.hidden ? g.ents.lockers.indexOf(p.hidden.L) : -1, s, b: this.hier, t: g.call ? 1 : 0, ...(this.lokal && h.active && h.state !== 'stare' ? { m: [r2(h.x), r2(h.z), r2(dreh(h.yaw)), r2(h.sp), h.state === 'kill' ? 2 : 1] } : {}) }); if (this.mein && !this.lokal && this.lief) this.n.flink('m', this.monStand()); }
     if (!this.lokal && this.mein) { this.uT = (this.uT || 0) - dt; if (this.uT <= 0) { this.uT = .5; this.weitergeben(); } } for (const f of this.F.values()) f.update(dt, f.E === this.E); if (g.state === 'play' && g.input.pressed('KeyT')) this.rufen();
   }
 
