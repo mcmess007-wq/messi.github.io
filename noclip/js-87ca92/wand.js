@@ -22,9 +22,10 @@ export class Wand {
   vor(id) { const u = asset(`assets/wand/${ort(id)[0]}.webp`); if (this.u !== u) { this.u = u; this.im = new Image(); this.im.src = u; } return u; }
   // Vor jedem Aufschlagen: Wand, Schreibzeug, und ob daneben das Spiel weiterläuft
   an() {
-    const g = this.g, menu = g.state === 'menu', id = menu ? 0 : g.level?.id, neu = !this.offen(), C = this.pan.classList; this.los(); C.remove('stift', 'kreide', 'edding', 'kratz'); C.add('wand', ort(id)[1]); C.toggle('spiel', !menu); C.toggle('neben', g.state === 'pause' && !!g.mp.an);
+    const g = this.g, menu = g.state === 'menu', id = menu ? 0 : g.level?.id, neu = !this.offen(), C = this.pan.classList; this.los(); C.remove('stift', 'kreide', 'edding', 'kratz', 'nacht'); C.add('wand', ort(id)[1]); C.toggle('spiel', !menu); C.toggle('neben', g.state === 'pause' && !!g.mp.an);
     if (!menu) { this.bild.style.backgroundImage = `url("${this.vor(id)}")`; this.regler(); if (neu) this.rausch(); } return neu;
   }
+  nacht() { const C = this.pan.classList; C.remove('stift', 'edding', 'kratz'); C.add('kreide', 'nacht'); }
   // Die Schrift klebt an der echten Wand: Solange die Kamera schwenkt, wandert sie mit ihr ins Bild und wieder hinaus. H bildet den Platz in Ruhe auf den Platz jetzt ab (3x3, zeilenweise)
   haft(H) {
     const P = this.pan; if (!H) { if (this.hm) { this.hm = false; P.style.transform = ''; P.style.willChange = ''; } return; }

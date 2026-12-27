@@ -1,5 +1,6 @@
 // Die Vermittlung: letzter Raum mit Telefon, Kassettenregal, Hauptschalter und Spind. Drei Enden.
 // Der normale Weg muss ohne Suchen klar sein: Das Telefon auf dem Tisch klingelt von selbst (ringer), die Antworten stehen groß im Bild (ui.answer).
+import { levelKurz } from './reihe.js';
 import * as THREE from '../lib/three.module.min.js';
 import { Kit, lin } from './kit.js';
 import { P } from './props.js';
@@ -7,7 +8,7 @@ import { G3 } from './kit3.js';
 import { txt } from './text.js';
 const V = THREE.Vector3, clamp = (a, b, c) => Math.max(b, Math.min(c, a)), sm = (t) => t * t * (3 - 2 * t);
 const DV = [[1, 0], [-1, 0], [0, 1], [0, -1]], HF = 4.68;
-const WHERE = ['Ebene 0', 'Ebene 0', 'Ebene 0', 'der Garage', 'dem Schwimmbad', 'diesem Raum'];
+const WHERE = [0, 0, 0, 1, 2, null];
 export class Finale {
   constructor(g, L) { this.g = g; this.L = L; this.reset0(); }
   reset0() { this.shutting = false; this.shut = false; this.line = null; this.said = this.conn = this.rang = false; this.hideT = 0; this.visitOn = false; this.placed = new Set(); this.over = false; }
@@ -93,7 +94,7 @@ export class Finale {
   have() { const s = new Set([...this.placed, ...this.g.inv.tape, ...this.g.save.tapes]); return [0, 1, 2, 3, 4, 5].filter((i) => s.has(i)); }
   tapeSeen() {}
   sort() { const g = this.g, A = g.audio, T = this, N = this.have().filter((i) => !this.placed.has(i)); if (N.length) { g.run((function* () { for (const i of N) { T.placed.add(i); T.slots[i].show = true; A.at('tape_in', T.slots[i].x, 1.4, T.slots[i].z, { vol: .7, rate: 1.1 }); yield .22; } g.mp.sende('sort', [...T.placed]); T.check(); })()); return; } this.check(); }
-  check() { const g = this.g, H = this.have(); if (H.length < 6) { const mis = [0, 1, 2, 3, 4, 5].filter((i) => !H.includes(i)), W = [...new Set(mis.map((i) => txt(WHERE[i])))]; g.hint((mis.length === 1 ? txt('Für das geheime Ende fehlt noch eine Kassette, aus {0}.', W[0]) : txt('Für das geheime Ende fehlen noch {0} Kassetten, aus {1}.', mis.length, W.length > 1 ? W.slice(0, -1).join(', ') + txt(' und ') + W[W.length - 1] : W[0])) + '\n' + txt('Einfacher: Geh ans Telefon.'), 7); return; } if (this.free) return; this.free = true; g.mp.sende('frei', 0); g.run(this.unlock()); }
+  check() { const g = this.g, H = this.have(); if (H.length < 6) { const mis = [0, 1, 2, 3, 4, 5].filter((i) => !H.includes(i)), W = [...new Set(mis.map((i) => (WHERE[i] === null ? txt('diesem Raum') : levelKurz(WHERE[i]))))]; g.hint((mis.length === 1 ? txt('Für das geheime Ende fehlt noch eine Kassette, aus {0}.', W[0]) : txt('Für das geheime Ende fehlen noch {0} Kassetten, aus {1}.', mis.length, W.length > 1 ? W.slice(0, -1).join(', ') + txt(' und ') + W[W.length - 1] : W[0])) + '\n' + txt('Einfacher: Geh ans Telefon.'), 7); return; } if (this.free) return; this.free = true; g.mp.sende('frei', 0); g.run(this.unlock()); }
   *unlock() { const g = this.g, A = g.audio, C = this.cv, L = this.L; yield .5; A.at('breaker', C.x, 1.4, C.z, { vol: 1 }); this.sl.k = 1; yield .4; A.at('creak', C.x, 1.4, C.z, { vol: .5 }); const r0 = C.mesh.rotation.y; for (let t = 0; t < 1;) { t = Math.min(1, t + ((yield) || .016) / .9); C.mesh.rotation.y = r0 + 1.9 * sm(t); } this.sl.c = [.1, 1, .25]; g.hint(txt('Der Hauptschalter ist frei. Danach ruft hier niemand mehr an.'), 6); }
   main() { const g = this.g; if (!this.free) { g.audio.at('door_locked', this.bl.x, 1.4, this.bl.z, { vol: .6 }); g.hint(txt('Hinter Glas. Daneben warten sechs leere Fächer.'), 4); return; } if (this.over) return; this.over = true; g.mp.sende('haupt', 0); g.closeAll(); g.ents.ringPhone(this.T, false); g.run(this.ending2()); }
   *ending2() {

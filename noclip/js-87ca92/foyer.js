@@ -7,7 +7,7 @@ import { Level0 } from './level0.js';
 import { Kit, lin } from './kit.js';
 import { P } from './props.js';
 import { VERT, HEAD } from './materials.js';
-import { txt } from './text.js';
+import { ENDS, txt } from './text.js';
 
 const clamp = (a, b, c) => Math.max(b, Math.min(c, a)), sm = (t) => t * t * (3 - 2 * t), DEG = Math.PI / 180;
 const N = 42, C = 1.2, K = 24, E = 22, Z0 = K * C + .1, X1 = E * C + .1; // Titelwand: Oberfläche bei z = Z0, Blick nach +z, rechtes Ende bei x = X1
@@ -100,7 +100,7 @@ export class Foyer extends Level0 {
     for (let i = 0; i < 900; i++) { X.fillStyle = `rgba(230,215,180,${.02 + r() * .05})`; X.fillRect(r() * W, r() * H, 1 + r() * 2, 1); }
     // Steckbuchstaben: jeder sitzt ein bisschen anders
     const word = (t, x, y, s, col, o = {}) => { X.font = `${o.w || 600} ${s}px "Archivo Narrow","Arial Narrow",Arial,sans-serif`; X.textBaseline = 'alphabetic'; X.textAlign = 'left'; const sp = s * (o.sp ?? .055), W0 = (z) => [...z].reduce((a, q) => a + X.measureText(q).width + sp, 0) - sp; let k = 1; const l = W0(t); if (o.max && l > o.max) k = o.max / l; if (o.right) x -= l * k; [...t].forEach((q, i) => { const m = X.measureText(q).width; X.save(); X.translate(x + m * k / 2, y + (r() - .5) * s * .035); X.rotate((r() - .5) * .022 + (o.tilt === i ? .12 : 0)); X.scale(k, 1); X.fillStyle = 'rgba(0,0,0,.75)'; X.fillText(q, -m / 2 + s * .03, s * .05); X.fillStyle = col; X.fillText(q, -m / 2, 0); X.restore(); x += (m + sp) * k; }); return l * k; };
-    const pad = u(rh * .30), x0 = u(rh * .78), top = u(hd); word(txt('Wegweiser').toUpperCase(), pad, top * .70, top * .46, 'rgba(240,230,202,.9)', { sp: .12 }); word(txt('Ebene').toUpperCase(), W - pad, top * .70, top * .46, 'rgba(240,230,202,.9)', { sp: .12, right: 1 }); X.fillStyle = 'rgba(236,226,198,.55)'; X.fillRect(pad, top * .90, W - 2 * pad, Math.max(2, u(.004)));
+    const pad = u(rh * .30), x0 = u(rh * .78), top = u(hd); word(txt('Wegweiser').toUpperCase(), pad, top * .70, top * .46, 'rgba(240,230,202,.9)', { sp: .12 }); word('LEVEL', W - pad, top * .70, top * .46, 'rgba(240,230,202,.9)', { sp: .12, right: 1 }); X.fillStyle = 'rgba(236,226,198,.55)'; X.fillRect(pad, top * .90, W - 2 * pad, Math.max(2, u(.004)));
     this.L.forEach((o, i) => { const y = top + u(rh) * (i + .5), s = u(rh) * .60, on = i === this.hov; r(); if (on) { const G = X.createLinearGradient(0, 0, W, 0); G.addColorStop(0, 'rgba(255,222,120,.30)'); G.addColorStop(1, 'rgba(255,222,120,.07)'); X.fillStyle = G; X.fillRect(u(.012), y - u(rh) * .47, W - u(.024), u(rh) * .94); } word(o.t.toUpperCase(), x0, y + s * .36, s, on ? '#fffdf0' : '#e9dfc0', { max: W - x0 - pad - u(rh) * 1.05, tilt: o.tilt }); if (o.r) word(o.r, W - pad, y + s * .36, s, on ? '#fffdf0' : 'rgba(233,223,192,.75)', { right: 1 }); });
     this.bt.needsUpdate = true;
   }
@@ -108,7 +108,7 @@ export class Foyer extends Level0 {
 
   // ---------- Anordnung: Kamera, Titel und Tafel passend zum Bildschirm ----------
   layout() {
-    const w = innerWidth, h = innerHeight, key = w + 'x' + h + ':' + this.L.length + this.L.map((o) => o.t).join(); if (this.lay === key) return; this.lay = key; this.quer = false; const a = w / h, n = Math.max(1, this.L.length), hoch = a < 1.12, q = { n }; let ppm, th;
+    const [w, h] = this.mass || [innerWidth, innerHeight], key = w + 'x' + h + ':' + this.L.length + this.L.map((o) => o.t).join(); if (this.lay === key) return; this.lay = key; this.quer = false; const a = w / h, n = Math.max(1, this.L.length), hoch = a < 1.12, q = { n }; let ppm, th;
     if (hoch) { // Handy hochkant: Titel und Tafel füllen die Breite
       const vf = 60, Fw = 2.36, T = Math.tan(vf / 2 * DEG) * a, d = Fw / 2 / T; ppm = w / Fw; const bw = Fw * .87; th = bw / BREITE; q.bw = bw; q.hd = 34 / ppm; q.rh = Math.min(clamp(h * .057, 46, 64) / ppm, (2.74 - th - .16 - .30 - q.hd - .04) / n); q.x = LX - bw / 2; q.y = .30; const bt = q.y + q.hd + n * q.rh + .035; const m = Math.min(1.46 + d * Math.tan(5 * DEG), q.y + (h / 2 - 150) / ppm); this.cam0 = { x: LX, y: Math.min(1.46, m), z: Z0 + d, yaw: 0, p: Math.max(0, Math.atan((m - 1.46) / d)), fov: vf, d }; this.tit = { x: q.x, y: Math.min(bt + .12, 2.72 - th), h: th };
     } else { // quer: links Titel und Tafel, rechts geht es in die Tiefe
@@ -163,12 +163,19 @@ export class Foyer extends Level0 {
   // Wer abhebt, hört jemanden. Seine Worte stehen im selben Moment an der Wand
   telQuad() { const T = this.tel; if (!this.krO) return null; const a = .13, b = .19; return [[T.x - a, T.y - b, Z0 + .05], [T.x + a, T.y - b, Z0 + .05], [T.x + a, T.y + b, Z0 + .05], [T.x - a, T.y + b, Z0 + .05]]; }
   anruf() {
-    if (this.hoert) { const l = this.tel.state === 'talk'; this.ruhe(); if (l) return; } if (this.seq || this.out || !this.krO) return; const g = this.g, A = g.audio, D = this, T = this.tel, id = ['m4', 'f2', 'h0', 's0', 'm1'][this.anN = ((this.anN ?? -1) + 1) % 5], v = g.lines[id]; if (T.state === 'ring') g.ents.ringPhone(T, false); this.seqT = 0; this.hoert = true; this.seq = (function* () {
+    if (this.hoert) { const l = this.tel.state === 'talk'; this.ruhe(); if (l) return; } if (this.seq || this.out || !this.krO) return; const g = this.g, A = g.audio, D = this, T = this.tel, L = [...this.weiss(), 'm4', 'f2', 'h0', 's0', 'm1'], id = L[this.anN = ((this.anN ?? -1) + 1) % L.length], v = g.lines[id]; if (T.state === 'ring') g.ents.ringPhone(T, false); this.seqT = 0; this.hoert = true; this.seq = (function* () {
       let st, wer; try {
         T.state = 'talk'; A.play('pickup', { vol: .7 }); D.scribble(D.krO, ''); st = A.play('line', { vol: .10, loop: true }); yield 1; for (let i = 0; i < 120 && A.ctx && !A.buf['v_' + id]; i++) yield .1; /* beim ersten Klick werden die Stimmen noch ausgepackt */ wer = A.play('v_' + id, { vol: 1, bus: 'ui' }); const t0 = g.rt, pos = () => (wer?.pos ? wer.pos() : g.rt - t0); for (let i = 0; i < v.x.length; i++) { while (pos() < v.w[i] && g.rt - t0 < v.d + 2) yield .01; D.scribble(D.krO, v.x.slice(0, i + 1).join(' ')); } if (id === 's0' && D.quer && !g.hunter.active) { D.zuck = .35; D.spook(g.hunter, 7.6, 2.8); } /* hinter dir: und da steht es */ yield Math.max(.3, v.d - pos()) + .5;
       } finally { st?.stop(.1); wer?.stop(.05); A.play('hangup', { vol: .7 }); D.zuck = .6; T.state = 'idle'; }
       yield 2.4; D.hoert = null; D.scribble(D.krO); })();
   }
+  // Der Anrufer weiß, wie es steht: Tode, offenes Band, Enden, siebte Kassette
+  weiss() {
+    const s = this.g.save, st = s.stats, tot = st.deaths | 0, L = []; if (!st.runs && !tot && !s.run && !s.ends.length) L.push('mt0'); if (!s.t7 && [0, 1, 2, 3, 4, 5].every((i) => s.tapes.includes(i))) L.push('mt4');
+    if (tot) L.push(tot > 20 ? 'mnx' : 'mn' + tot); if (s.run) L.push('mt1'); if (s.ends.length) L.push(Object.keys(ENDS).every((k) => s.ends.includes(k)) ? 'mt3' : 'mt2'); return L.filter((id) => this.g.lines[id]);
+  }
+  // Für die siebte Kassette: gerade so weit neben der Wand, dass man ihn ganz sieht
+  steht7(d) { const c = this.cam0; return X1 + Math.max(0, X1 - c.x) * d / (c.z - Z0) + .42; }
   // Hinten in der Halle steht kurz jemand
   spook(h, d = 9 + Math.random() * 3.5, s = 3.2) { const c = this.cam0, frei = X1 + Math.max(0, X1 - c.x) * d / (c.z - Z0); /* ab hier verdeckt ihn die Wand nicht mehr */ h.reset(); h.spawn(Math.min(X1 + 4.1, frei + .30 + Math.random() * 1.1), Z0 - d, 'stare'); h.stareT = s; h.gaze = 0; }
   moveLetters(t) { const h = this.tit.h, weg = this.out ? clamp(this.out.t / .5, 0, 1) : 0; let da = 0; for (const b of this.B) { const a = this.still ? 1 : clamp((t - .25 - b.i * .11) / .6, 0, 1), k = a >= 1 ? 1 : 1 + 2.4 * Math.pow(a - 1, 3) + 1.4 * Math.pow(a - 1, 2), m = b.t.mesh, dr = this.still ? 0 : Math.sin(t * .23 + b.i * 1.7) * .012 * (1 + b.i * .35), v = (-.5 + (b.vor + dr + .5) * k * (1 - weg * weg)) * h; da += a / 6; m.scale.setScalar(h); b.t.x = b.x; b.t.z = Z0 + v; m.position.y = b.y; m.rotation.set(b.rx, b.ry, b.rz, 'YXZ'); } this.shM.uniforms.uK.value = da * (1 - weg); }

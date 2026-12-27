@@ -1,4 +1,5 @@
 // Ebene 0: gelbe Räume. Vier Anrufe, vier Zahlen, ein Aufzug.
+import { levelKurz } from './reihe.js';
 import * as THREE from '../lib/three.module.min.js';
 import { genLevel0 } from './gen0.js';
 import { THEMES } from './themes.js';
@@ -10,7 +11,10 @@ import { Puppets } from './puppets.js';
 import { Party } from './party.js';
 import { txt } from './text.js';
 export class Level0 {
-  constructor(g, seed) { this.g = g; this.id = 0; this.name = txt('Ebene 0'); this.seed = seed; this.theme = THEMES.level0; this.stage = 0; this.step = 'stepA'; this.space = 'carpet'; this.amb = [['amb0', .52]]; this.near = 0; this.humV = .22; }
+  constructor(g, seed) { this.g = g; this.id = 0; this.name = levelKurz(0); this.seed = seed; this.theme = THEMES.level0; this.stage = 0; this.step = 'stepA'; this.space = 'carpet'; this.amb = [['amb0', .52]]; this.near = 0; this.humV = .22; this.zn = 0; }
+  // Was der Tod kostet: kostet() sagt, ob es etwas zu verlieren gibt, zurueck() nimmt es weg. zn zählt mit, damit alle Mitspieler dasselbe verlieren
+  kostet() { return false; }
+  zurueck() {}
   build() {
     const g = this.g, w = this.w = genLevel0(this.seed), f = w.feat, r = this.r = rng(this.seed ^ 0x5bd1e995); g.gfx.setWorld(w, this.theme); g.ents.reset(); g.audio.world = w; const e = g.ents; this.code = Array.from({ length: 4 }, () => r.int(0, 9)); if (new Set(this.code).size < 3) { this.code[1] = (this.code[0] + 3) % 10; this.code[2] = (this.code[0] + 7) % 10; }
     // Türen; Aufzug und schwere Tür extra
@@ -23,7 +27,7 @@ export class Level0 {
     { const R = f.phone3; ph.push(e.phone(e.roomWall(R, R.side, 2), 'wall', 2)); } { const R = f.phone4; ph.push(e.phone(e.roomWall(R, R.side, R.side < 2 ? 1 : 2), 'wall', 3)); }
     // Fernseher
     { const R = f.tv; e.tv(R.x, R.z, r.pick([0, 1.57, 3.14, 4.71]) + .15); }
-    this.rooms(e, w, r, f); this.party = f.party ? new Party(g, this, f.party) : null; this.furnish(e, w, r, f); this.items(e, w, r, f); g.dir = this.dir = new Director(g, this); g.field.buildSdf(w.allRects()); for (const l of w.lights) l.I = l.mode === 'dead' ? 0 : l.base; const D = g.field.lightData; for (const l of w.lights) { const o = l.idx * 4; D[o] = l.I; D[o + 1] = l.rot; D[o + 2] = D[o + 3] = .5; } g.field.converge(14);
+    this.rooms(e, w, r, f); this.party = f.party ? new Party(g, this, f.party) : null; this.furnish(e, w, r, f); this.items(e, w, r, f); g.dir = this.dir = new Director(g, this); g.field.buildSdf(w.allRects()); for (const l of w.lights) l.I = l.mode === 'dead' ? 0 : l.base; const D = g.field.lightData; for (const l of w.lights) { const o = l.idx * 4; D[o] = l.I; D[o + 1] = l.rot; D[o + 2] = D[o + 3] = .5; } g.field.converge(14); this.eigen(e, w, f.start);
   }
   sign(t, x, y, z, ry) { const g = this.g, e = g.ents; this._sg = this._sg || {}; const tex = this._sg[t] || (this._sg[t] = e.canvas(384, 128, (c) => { c.fillStyle = '#0a5b2e'; c.fillRect(0, 0, 384, 128); c.fillStyle = '#eafff0'; const n = t.length > 10 ? t.lastIndexOf(' ') : -1; c.font = `900 ${n > 0 ? 58 : 72}px "Arial Narrow",Arial,sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; if (n > 0) { c.fillText(t.slice(0, n), 192, 38, 350); c.fillText(t.slice(n + 1), 192, 94, 350); } else c.fillText(t, 192, 68, 350); })); const m = e.mat({ map: tex, emap: tex, emis: 1.5, rough: .3, aoK: 0 }); e.add(P.exitBox(), e.M.v, x, y, z, ry); const s = Math.sin(ry), c = Math.cos(ry); e.add(new THREE.PlaneGeometry(.39, .13), m, x + s * .027, y, z + c * .027, ry); const l = e.light(x + s * .3, y - .1, z + c * .3, 2.8, [.06, .42, .16]); l.k = .55; }
   cabin(R, side) { // Metallverkleidung der Kabine
@@ -64,6 +68,18 @@ export class Level0 {
     // Zettel an Wänden
     const ids = ['n1', 'n2', 'n5', 'n3', 'n4', 'n7', 'n6', 'n8', 'n10', 'n9'], near = [S, f.phone1, null, f.phone2, null, f.mann, null, f.phone3, null, f.vest]; const N = []; ids.forEach((id, q) => { const R = near[q]; for (const c of this.spots) { const [i, k, s] = c; if (this.used.has(w.id(i, k))) continue; const [x, z] = w.center(i, k); if (R ? w.dist(x, z, R.x, R.z) > 8.5 : w.dist(x, z, S.x, S.z) < 14) continue; if (N.some((p) => w.dist(p.x, p.z, x, z) < 7)) continue; N.push({ x, z }); this.used.add(w.id(i, k)); e.note(e.wall(i, k, s, r.range(-.2, .2)), 1.5, id); return; } });
   }
+  // Was nur dieser Spieler sieht: der Zettel an sich selbst (ab dem zweiten Durchgang), die siebte Kassette, die Namen an der Wand. Nichts davon rührt den gemeinsamen Zufall an
+  eigen(e, w, S) {
+    const g = this.g, T = this, wo = (R, a, b, y = 1.5, br = .5) => { let B = null; for (const [i, k, s] of this.spots) { const id = w.id(i, k); if (this.used.has(id) || w.edge(i, k, s) !== W.WALL) continue; const q = e.wall(i, k, s), d = w.dist(q.x, q.z, R.x, R.z); if (d < a || d > b || (B && d > B.d)) continue; if (e.things.some((o) => Math.abs(w.d(o.x, q.x)) < br && Math.abs(w.d(o.z, q.z)) < br && Math.abs((o.mesh.position.y || 0) - y) < 1.3) || !g.field.clear2D(R.x, R.z, w.d(R.x, q.x + q.nx * .3), w.d(R.z, q.z + q.nz * .3), .05) && B) continue; B = { q, d, id }; } if (B) this.used.add(B.id); return B?.q; };
+    if (g.wieder) { const q = wo(S, 1, 9); if (q) this.selbst = e.note(q, 1.48, 'z1', { w: .24, h: .34 }); }
+    if (g.tape7ok()) { const f = this.w.feat.phone1; let B = null; for (let i = 0; i < 160; i++) { const a = i * 2.4, d = .9 + i * .016, x = w.wrap(S.x + Math.cos(a) * d), z = w.wrap(S.z + Math.sin(a) * d); if (g.field.sdfAt?.(x, z) < .3) continue; const c = w.dist(x, z, f.x, f.z); if (!B || c < B.c) B = { x, z, c }; if (i > 60) break; } if (B) { const X = e.add(P.tape(), e.M.v, B.x, 0, B.z, .7, { far: 20 }), l = e.light(B.x, .5, B.z, 1.6, [.9, .5, .3]); l.k = .35; const act = e.act({ x: B.x, y: .06, z: B.z, r: .26, reach: 2.1, pick: true, label: txt('Kassette'), use: () => { e.drop(X); e.unact(act); l.k = 0; g.audio.play('tape_in', { vol: .65 }); g.inv.tape.push(6); g.hint(txt('Eine siebte Kassette. Die Schrift darauf ist deine.'), 5); } }); this.t7 = act; } }
+    const N = g.mp.an ? g.mp.n.alle.map((p) => p.name).filter(Boolean).sort() : []; if (N.length > 1) { const z = rng(this.seed ^ 0x3a7e5), f = this.w.feat, R = f['phone' + (2 + Math.floor(z() * 2))], q = wo(R, 3, 14, 1.5, 1.0), weg = Math.floor(z() * N.length); if (q) this.namen(e, q, N, weg); }
+  }
+  // Alle Namen untereinander, einer ist durchgestrichen. Der, dem er gehört, lebt noch
+  namen(e, q, N, weg) {
+    const g = this.g, t = e.canvas(512, 512, (c) => { c.clearRect(0, 0, 512, 512); const n = N.length, h = Math.min(104, 440 / n), rot = () => `rgba(${92 + Math.random() * 20},14,10,1)`; c.textAlign = 'center'; c.textBaseline = 'middle'; N.forEach((s, i) => { const y = 256 + (i - (n - 1) / 2) * h; c.save(); c.translate(256 + Math.sin(i * 7.1) * 22, y); c.rotate(Math.sin(i * 3.7 + 1) * .05); let fs = h * .92; c.fillStyle = rot(); do c.font = `400 ${fs}px "Covered By Your Grace","Segoe Print",cursive`; while (c.measureText(s).width > 420 && (fs -= 4) > 16); c.fillText(s, 0, 0); c.fillText(s, 1.5, 1); if (i === weg) { const b = c.measureText(s).width / 2 + 24; c.lineCap = 'round'; for (let k = 0; k < 2; k++) { c.strokeStyle = rot(); c.lineWidth = 6 + Math.random() * 3; c.beginPath(); const y0 = (k ? .13 : -.05) * h; c.moveTo(-b, y0); for (let u = -b; u <= b; u += 16) c.lineTo(u, y0 + (Math.random() - .5) * 6 + u * .03 * (k % 2 ? 1 : -1)); c.stroke(); } } c.restore(); }); });
+    this.nam = { q, N, weg, e: e.add(new THREE.PlaneGeometry(1.5, 1.5), e.mat({ map: t, alphaTest: true, rough: .8, spec: .2, aoK: 0 }), q.x + q.nx * .004, 1.52, q.z + q.nz * .004, q.ry, { rz: .02, far: 26 }) };
+  }
   // ---------- Ablauf ----------
   start(fresh, stage) { const g = this.g, S = this.w.feat.start, p = g.player; const free = S.free[0]; p.reset(S.x, S.z, [Math.PI / 2, -Math.PI / 2, Math.PI, 0][free ?? 0] + .3); g.digits.length = Math.min(g.digits.length, stage); for (let i = 0; i < stage && i < 4; i++) { g.digits[i] = this.code[i]; this.ph[i].done = true; } this.stage = stage; if (stage === 0) g.run(this.intro()); else { if (stage >= 4) { this.obj(); this.respawn(true); } else g.flow(this.story()); g.run(g.wake(2.2)); } }
   *intro() { const g = this.g; g.blackV = 1; g.ui.title('', '', false); g.audio.play('wind', { vol: 1.2, fade: .3, rate: 1.5 })?.stop(1.6); yield 1.5; g.audio.play('fallen', { vol: 1 }); yield 1.0; g.blackV = 0; g.run(g.wake(5)); yield 5.4; g.flow(this.story()); }
@@ -80,7 +96,7 @@ export class Level0 {
   onVanish() { if (this.stage >= 2 && this.g.diff.monster && this.stage < 4) { const T = this; this.g.run((function* () { yield 12 + Math.random() * 10; if (T.stage < 4) T.release(20, 32); })()); } }
   *phoneCall(T) {
     const g = this.g, n = T.id, dg = this.code[n]; const S = function* (id) { const d = g.say(id); yield d + .42; }; yield 1.1; if (g.flg?.tode0 >= 3 && this.linksGeht(n)) { g.flg.tode0 = 0; if (n === 2) { this.linksAn(n); g.mp.sende('links', n); } yield* S('c5'); yield .25; } const digit = function* () { yield* S('d' + dg); if (g.digits.length <= n) g.digits.push(dg); T.got = true; g.audio.play('ding', { vol: .15, bus: 'ui' }); g.osd.show(txt('ZAHL {0}: {1}', n + 1, dg), 7); };
-    if (n === 0) { yield* S('c1a'); yield* S('c1b'); yield* S('c1c'); yield* digit(); yield .3; yield* S('c1d'); } else if (n === 1) { yield* S('c2a'); yield* S('c2b'); yield* digit(); yield .3; yield* S('c2c'); } else if (n === 2) { yield* S('c3a'); yield* digit(); yield .5; yield* S('c3b'); yield* S('c3c'); } else { yield* S('c4a'); yield* digit(); yield .4; yield* S('c4b'); g.flickerBurst(3, g.player.x, g.player.z, 9); yield .5; yield* S('c4c'); }
+    if (n === 0) { yield* S(g.wieder ? 'w0' : 'c1a'); yield* S('c1b'); yield* S('c1c'); yield* digit(); yield .3; yield* S('c1d'); } else if (n === 1) { yield* S(g.wieder ? 'w1' : 'c2a'); yield* S('c2b'); yield* digit(); yield .3; yield* S('c2c'); } else if (n === 2) { yield* S('c3a'); yield* digit(); yield .5; yield* S('c3b'); yield* S('c3c'); } else { yield* S('c4a'); yield* digit(); yield .4; yield* S('c4b'); g.flickerBurst(3, g.player.x, g.player.z, 9); yield .5; yield* S('c4c'); }
     T.done = true; const st = g.audio.play('busy', { vol: .28, bus: 'ui' }); g.call.st?.stop(.1); yield .5; st?.stop(.4); const c = g.call; if (c) { c.co = { dead: true }; g.hang(false); } if (this.links) this.links.bis = g.playT + 60; this.advance(n + 1);
   }
   // "Diesmal links": Der Anrufer erinnert sich an drei Tode, und der Tipp muss stimmen. Links heißt: vom Telefon weg durch die Tür und dann links

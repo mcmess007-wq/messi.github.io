@@ -1,4 +1,5 @@
 // Ebene 3: Rohrtunnel. Über eine Leiter hinein, zwei Dampfsperren, Druck auf den Rohren, ein Anruf und eine Stahltür.
+import { levelKurz } from './reihe.js';
 import * as THREE from '../lib/three.module.min.js';
 import { W, rng } from './world.js';
 import { THEMES } from './themes.js';
@@ -11,6 +12,7 @@ import { Level2 } from './level2.js';
 import { Director } from './director.js';
 import { Steam } from './steam.js';
 import { genTunnel } from './gen3.js';
+import { Rohr } from './rohr.js';
 import { txt } from './text.js';
 const V = THREE.Vector3, clamp = (a, b, c) => Math.max(b, Math.min(c, a)), sm = (t) => t * t * (3 - 2 * t);
 export const DV = [[1, 0], [-1, 0], [0, 1], [0, -1]];
@@ -21,10 +23,10 @@ const TINT = {
 const COLS = ['#8a1d14', '#b58a14'], CNAME = ['rot', 'gelb'];
 
 export class Level3 extends Level0 {
-  constructor(g, seed) { super(g, seed); this.id = 3; this.name = txt('Ebene 3, Rohrtunnel'); this.theme = THEMES.tunnel; this.step = 'stepB'; this.stepV = .8; this.stepSend = .45; this.space = 'pipe'; this.amb = [['drone2', .32], ['room', .4, .7], ['wind', .16, .8]]; this.humV = .12; this.events = { shift: 0, slam: 0, crawl: 3.4, burst: 2.2, knock: 1, steps: 1.6, lamps: 1.8, flick: 1.2, vox: 1.4 }; this.opened = 0; }
+  constructor(g, seed) { super(g, seed); this.id = 3; this.name = levelKurz(3); this.theme = THEMES.tunnel; this.step = 'stepB'; this.stepV = .8; this.stepSend = .45; this.space = 'pipe'; this.amb = [['drone2', .32], ['room', .4, .7], ['wind', .16, .8]]; this.humV = .12; this.events = { shift: 0, slam: 0, crawl: 3.4, burst: 2.2, knock: 1, steps: 1.6, lamps: 1.8, flick: 1.2, vox: 1.4 }; this.opened = 0; }
   build() {
     const g = this.g, w = this.w = genTunnel(this.seed), f = w.feat, r = this.r = rng(this.seed ^ 0x2545f491); g.gfx.setWorld(w, this.theme); const e = g.ents; e.reset(); g.audio.world = w; this.used = new Set(); this.safe = []; this.steam = new Steam(g); this.vl = []; this.gates = []; this.tint('amber');
-    this.pipes(e, w, r, f); this.halls(e, w, r, f); this.barriers(e, w, r, f); this.control(e, w, r, f); this.schleuse(e, w, f); this.leiter(e, w); this.loot(e, w, r, f);
+    this.pipes(e, w, r, f); this.halls(e, w, r, f); this.barriers(e, w, r, f); this.control(e, w, r, f); this.schleuse(e, w, f); this.leiter(e, w); this.loot(e, w, r, f); this.rohr = new Rohr(this);
     g.dir = this.dir = new Director(g, this); this.dir.cd = 26; this.dir.leash = [10, 24]; g.field.buildSdf(w.allRects()); const D = g.field.lightData; D.fill(0); for (const l of w.lights) { l.I = l.base; const o = l.idx * 4; D[o] = l.I; D[o + 1] = l.rot; D[o + 2] = l.ox; D[o + 3] = l.oz; } g.field.converge(14);
   }
   // Lichtfarbe der ganzen Ebene
@@ -119,7 +121,7 @@ export class Level3 extends Level0 {
         if (k !== st && k < n) { st = k; A.at(k % 2 ? 'knock0' : 'knock1', S.x, Math.max(1, Y0 - k * .3 - .9), S.z, { vol: .5, ref: 1.6, rate: 1.25 + (k % 3) * .1, occ: false, send: 1 }); }
         const y = Y0 - (k + f) * .3, sw = Math.sin((k + f) * Math.PI) * .035; c.position.set(S.x + an + v[1] * sw, y, S.z + bn - v[0] * sw); const runter = clamp((3.6 - y) / .8, 0, 1); c.rotation.set(-.10 - .42 * runter + .05 * Math.sin((k + f) * Math.PI), ly + sw * 1.6, sw * .9, 'YXZ'); if (u >= n) { fall = 0; T.le.bricht(); A.at('crack0', S.x, 1.3, S.z, { vol: 1 }); A.at('clang0', S.x, .6, S.z, { vol: 1.1, occ: false }); p.shake = 1; }
       } else { fall += dt; const e = clamp(fall / .34, 0, 1), y = fall < .34 ? Y1 - 1.75 * e * e : .67 + .95 * sm(clamp((fall - 1.0) / 1.5, 0, 1)); if (e >= 1 && !T.unten) { T.unten = true; A.play('fallen', { vol: .8 }); A.at('splash0', S.x, .1, S.z, { vol: .8 }); p.shake = 1.4; T.steam.burst({ x: S.x, y: .1, z: S.z, d: [0, 1, 0], len: 1.2, w: 1.6, a: .3, vol: 0 }, .5); } dreh = sm(clamp((fall - .9) / 1.7, 0, 1)); const q = 1 - sm(clamp((fall - 1.9) / .7, 0, 1)); c.position.set(S.x + an * q, y, S.z + bn * q); c.rotation.set((-.55 - .35 * Math.min(1, fall * 4)) * (1 - dreh), ly + d * dreh, .16 * Math.sin(clamp(fall / 1.6, 0, 1) * Math.PI), 'YXZ'); }
-    }; yield n * TS + .34 + 2.7; g.camOv = null; g.fade = 1; g.state = 'play'; if (!g.input.locked && !g.input.touch && !g.input.lockFailed && !g.opts.manual) g.input.lock(); g.osd.show(txt('EBENE 3'), 5); yield 1.2; g.ents.ringPhone(this.ph[0]); this.obj(); g.hint(txt('Irgendwo in den Rohren klingelt ein Telefon.'), 5); yield 9; if (!g.player.flash) g.tip('light', 5);
+    }; yield n * TS + .34 + 2.7; g.camOv = null; g.fade = 1; g.state = 'play'; if (!g.input.locked && !g.input.touch && !g.input.lockFailed && !g.opts.manual) g.input.lock(); g.osd.show(levelKurz(3).toUpperCase(), 5); yield 1.2; g.ents.ringPhone(this.ph[0]); this.obj(); g.hint(txt('Irgendwo in den Rohren klingelt ein Telefon.'), 5); yield 9; if (!g.player.flash) g.tip('light', 5);
   }
   // Schacht mit Leiter über der Ankunft
   leiter(e, w) {
@@ -153,9 +155,9 @@ export class Level3 extends Level0 {
     const w = this.w, p = this.g.player, P0 = []; const add = (x, z) => { const d = w.dist(x, z, p.x, p.z); if (d < 13) P0.push([w.wrap(x), w.wrap(z), d]); }; for (const n of w.nodes) { add(n.x, n.z); if (n.hall) for (const [a, b] of DV) add(n.x + a * 2.2, n.z + b * 2.2); } for (const L of w.links) { const v = DV[L.wd], mx = L.x0 + w.d(L.x0, L.x1) / 2, mz = L.z0 + w.d(L.z0, L.z1) / 2; for (const t of [-1.8, 0, 1.8]) add(mx + v[0] * t, mz + v[1] * t); }
     P0.sort((a, b) => a[2] - b[2]); P0.slice(0, this.g.gfx.q.lowq ? 9 : 16).forEach(([x, z], i) => { this.steam.burst({ x, y: 2.62, z, d: [.1 * Math.sin(i * 2.4), -1, .1 * Math.cos(i * 2.4)], len: 1.05, w: 1.75, sp: 1.5, a: .62, rise: -.05, vol: i < 4 ? .8 : 0, far: 30 }, T - .5 + (i % 3) * .1); });
   }
-  why(kind) { return kind === 'dampf' ? 'dampf' : null; }
-  *deathSeq() { // verbrüht: alles weiß, dann der Boden
-    const g = this.g, A = g.audio, p = g.player; A.play('steam_burst', { vol: 1.1, rate: .75 }); A.play('breath_fast', { vol: 1 })?.stop(1.1); g.flashW = .3 * g.set.flash; p.shake = 1.6; this.steam.burst({ x: p.x, y: 2.3, z: p.z, d: [0, -1, 0], len: 1.7, w: 1.9, sp: 2, a: .9, rise: 0, vol: 0 }, 2.4); let t = 0; const s = Math.random() < .5 ? 1 : -1; g.camOv = (c, dt) => { t += dt; const e = clamp((t - .35) / .75, 0, 1), k = e * e; c.position.y = Math.max(.17, c.position.y * (1 - k) + .17 * k); c.rotation.z += s * 1.2 * k; c.rotation.x += -.5 * Math.sin(Math.min(1, t * 1.6) * 1.57) * (1 - k); g.fade = 1 - clamp((t - 1.2) / 1.1, 0, 1); }; yield 1.05; A.play('fallen', { vol: .9 }); yield 1.5;
+  why(kind) { return kind === 'dampf' || kind === 'rohr' ? kind : null; }
+  *deathSeq(kind) { // verbrüht: alles weiß, dann der Boden
+    if (kind === 'rohr') { yield* this.rohr.tod(); return; } const g = this.g, A = g.audio, p = g.player; A.play('steam_burst', { vol: 1.1, rate: .75 }); A.play('breath_fast', { vol: 1 })?.stop(1.1); g.flashW = .3 * g.set.flash; p.shake = 1.6; this.steam.burst({ x: p.x, y: 2.3, z: p.z, d: [0, -1, 0], len: 1.7, w: 1.9, sp: 2, a: .9, rise: 0, vol: 0 }, 2.4); let t = 0; const s = Math.random() < .5 ? 1 : -1; g.camOv = (c, dt) => { t += dt; const e = clamp((t - .35) / .75, 0, 1), k = e * e; c.position.y = Math.max(.17, c.position.y * (1 - k) + .17 * k); c.rotation.z += s * 1.2 * k; c.rotation.x += -.5 * Math.sin(Math.min(1, t * 1.6) * 1.57) * (1 - k); g.fade = 1 - clamp((t - 1.2) / 1.1, 0, 1); }; yield 1.05; A.play('fallen', { vol: .9 }); yield 1.5;
   }
   // ---------- Schaltwarte: Der Anruf öffnet die Stahltür ----------
   *phoneCall(T) {
@@ -181,18 +183,27 @@ export class Level3 extends Level0 {
   schleuse(e, w, f) {
     const q = f.schleuse.ende, n = DV[q.d], ry = q.d < 2 ? Math.PI / 2 : 0, x = w.wrap(q.x - n[0] * .1), z = w.wrap(q.z - n[1] * .1), T = this; e.add(P.steelFrame(), e.M.v, x, 0, z, ry); const D = this.dEnd = e.makeDoor({ x, z, ry, geo: P.steelDoor(), heavy: true, open: false }); D.locked = true; const l = e.light(w.wrap(q.x - n[0] * .7), 2.35, w.wrap(q.z - n[1] * .7), 2.6, [1, .16, .06]); l.k = .55; this.plate('!', q.x - n[0] * .135, 2.42, q.z - n[1] * .135, Math.atan2(-n[0], -n[1]), '#8d1f16', .34, .26);
   }
+  // Tot: Der Dampf kommt zurück, beide Ventile sind wieder auf, und es geht unten an der Leiter los
+  kostet() { return this.id === 3 && this.stage === 0 && this.gates.some((G) => G.X.k > 0); }
+  zurueck() {
+    const w = this.w; this.turn = null; this.dw = null; this.rohr.aus(); this.wco && (this.wco.dead = true); for (const G of this.gates) { const X = G.X, c = G.i ? [1, .62, .12] : [1, .16, .06]; X.done = false; X.k = 0; X.l.c = c; X.l.k = 1; for (const J of G.jets) J.tgt = J.k = 1; if (G.on) continue; G.on = true; w.addSolid(G.sol); for (const q of G.cells) w.block(...q); G.l.k = .8; } if (this.opened) this.nh = txt('Der Dampf ist wieder da. Beide Ventile sind offen.'); this.opened = 0; this.obj();
+  }
   respawn(first) {
-    const g = this.g, w = this.w, p = g.player; this.turn = null; g.hunter.reset(); this.dw = null; this.wco && (this.wco.dead = true); for (const J of [...this.steam.L]) if (J.life !== undefined) this.steam.drop(J); const L = this;
+    const g = this.g, w = this.w, p = g.player; this.turn = null; g.hunter.reset(); this.dw = null; this.rohr.aus(); this.wco && (this.wco.dead = true); for (const J of [...this.steam.L]) if (J.life !== undefined) this.steam.drop(J); const L = this;
     if (this.stage >= 1) { const R = this.R, v = DV[R.out.d]; p.reset(w.wrap(R.x - v[0] * 1.2), w.wrap(R.z - v[1] * 1.2), Math.atan2(-v[0], -v[1])); this.ph[0].state = 'idle'; g.flow((function* () { yield 3.2; if (!L.offen) g.run(L.auf()); })()); }
-    else { let n = this.S; if (this.opened) n = this.gates[this.opened - 1].B; p.reset(n.x, n.z, Math.random() * 6.28); g.flow((function* () { yield 4; g.hint(g.objective, 4); g.ents.ringPhone(L.ph[0]); })()); }
+    else { let n = this.S; if (this.opened) n = this.gates[this.opened - 1].B; p.reset(n.x, n.z, this.opened ? Math.random() * 6.28 : this.faceOut(n)); g.flow((function* () { yield 4; if (L.nh) { g.hint(L.nh, 4); L.nh = null; yield 4.2; } g.hint(g.objective, 4); g.ents.ringPhone(L.ph[0]); })()); }
     p.sanity = Math.max(60, p.sanity); p.bat = Math.max(35, p.bat); p.stam = 100; this.obj();
   }
-  saveState() { return { g: this.opened }; }
+  saveState() { return { g: this.opened, zn: this.zn }; }
   onVanish() {} tryCode() { return false; } keep() { return true; } onTake() {} arrows() {} onNoise() {}
   dispose() { this.steam?.clear(); this.g.slow = 1; this.vs?.stop(.1); }
   // ---------- eigene Schreckmomente ----------
   // etwas krabbelt durch das Rohr über dir
-  crawl() { const g = this.g, w = this.w, p = g.player, A = g.audio; let n = null, bd = 9; for (const q of w.nodes) { const d = w.dist(q.x, q.z, p.x, p.z); if (d < bd && q.comp === (this.comp() || q.comp)) { bd = d; n = q; } } if (!n || !n.L.length) return false; const L = n.L[Math.floor(Math.random() * n.L.length)], v = DV[L.wd], a = L.A === n ? -1 : 1, T = this; g.run((function* () { for (let i = -7; i <= 9; i++) { const x = w.wrap(p.x + v[0] * i * 1.1 * a), z = w.wrap(p.z + v[1] * i * 1.1 * a), k = 1 - Math.abs(i) / 11; A.at(Math.random() < .3 ? A.pick('clang', 3) : A.pick('knock', 2), x, 2.5, z, { vol: .4 + k * .9, ref: 1.8, occ: false, send: .9, rate: 1.1 + Math.random() * .3 }); if (Math.abs(i) < 2) { p.shake = Math.max(p.shake, .35); if (i === 0) T.steam.burst({ x: p.x, y: 2.5, z: p.z, d: [0, -1, 0], len: 1.1, w: .7, a: .25, vol: 0, rise: 0 }, .8); } yield .13 + Math.random() * .08; } })()); g.sanity(-2); return true; }
+  // Wände am Ende eines Gangs, vor denen nichts hängt (luege.js)
+  freieWand() { return this.fw ??= this.w.nodes.filter((n) => !n.hall && n !== this.S).flatMap((n) => this.freeDirs(n).map((d) => this.nodeWall(n, d))); }
+  // Nach dem ersten Ventil heißt Klopfen nur noch: ducken. Falsches Klopfen gibt es dann nicht mehr
+  knock() { return this.opened ? false : Director.prototype.knock.call(this.dir); }
+  crawl() { if (this.opened) return false; const g = this.g, w = this.w, p = g.player, A = g.audio; let n = null, bd = 9; for (const q of w.nodes) { const d = w.dist(q.x, q.z, p.x, p.z); if (d < bd && q.comp === (this.comp() || q.comp)) { bd = d; n = q; } } if (!n || !n.L.length) return false; const L = n.L[Math.floor(Math.random() * n.L.length)], v = DV[L.wd], a = L.A === n ? -1 : 1, T = this; g.run((function* () { for (let i = -7; i <= 9; i++) { const x = w.wrap(p.x + v[0] * i * 1.1 * a), z = w.wrap(p.z + v[1] * i * 1.1 * a), k = 1 - Math.abs(i) / 11; A.at(Math.random() < .3 ? A.pick('clang', 3) : A.pick('knock', 2), x, 2.5, z, { vol: .4 + k * .9, ref: 1.8, occ: false, send: .9, rate: 1.1 + Math.random() * .3 }); if (Math.abs(i) < 2) { p.shake = Math.max(p.shake, .35); if (i === 0) T.steam.burst({ x: p.x, y: 2.5, z: p.z, d: [0, -1, 0], len: 1.1, w: .7, a: .25, vol: 0, rise: 0 }, .8); } yield .13 + Math.random() * .08; } })()); g.sanity(-2); return true; }
   burst() { const g = this.g, w = this.w, p = g.player, fx = -Math.sin(p.yaw), fz = -Math.cos(p.yaw); for (let i = 0; i < 12; i++) { const a = p.yaw + (Math.random() - .5) * 1.6, sx = -Math.sin(a), sz = -Math.cos(a), d = g.field.rayDist(p.x, p.z, sx, sz, 5); if (d < 1.2 || d > 4.2) continue; const x = w.wrap(p.x + sx * d), z = w.wrap(p.z + sz * d); this.steam.burst({ x, y: 1.1 + Math.random(), z, d: [-sx, .2, -sz], len: 1.5, w: .55, sp: 1.5, a: .5, vol: 1.2 }, 1.5); p.shake = Math.max(p.shake, .3); return true; } return false; }
   comp() { const p = this.g.player, w = this.w, o = w.own[w.id(...w.cellAt(p.x, p.z))]; return o >= 1 && o <= 3 ? o : 0; }
 
@@ -203,7 +214,7 @@ export class Level3 extends Level0 {
     for (const X of this.vl) if (!X.done) X.l.k = .55 + .45 * Math.sin(g.t * 3 + X.n);
     // Dampf verbrennt
     this.bt = Math.max(0, (this.bt || 0) - dt); for (const G of this.gates) { if (!G.on || this.bt > 0 || g.state !== 'play') continue; const v = DV[G.d], dx = w.d(G.x, p.x), dz = w.d(G.z, p.z), u = dx * v[0] + dz * v[1], q = Math.abs(dx * v[1] - dz * v[0]); if (Math.abs(u) < .82 && q < 1.3) this.burn(v, Math.sign(u) || 1); }
-    this.steam.update(dt); this.druck(dt);
+    this.steam.update(dt); this.druck(dt); this.rohr.update(dt);
     // Tropfen
     this.dr = (this.dr ?? 4) - dt; if (this.dr < 0) { this.dr = 2 + Math.random() * 7; const a = Math.random() * 6.28, d = 2 + Math.random() * 8; A.at(A.pick('drip', 2), p.x + Math.cos(a) * d, .1, p.z + Math.sin(a) * d, { vol: .7, ref: 2, send: 1 }); }
   }

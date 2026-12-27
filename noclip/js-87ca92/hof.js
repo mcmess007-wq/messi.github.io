@@ -1,4 +1,5 @@
 // Ebene 188: der Innenhof. Du glaubst, du bist draußen, aber der Himmel ist eine Decke. In den Fenstern stehen Leute, und jedes Mal, wenn du wegschaust, stehen sie ein Stockwerk tiefer.
+import { levelKurz } from './reihe.js';
 import * as THREE from '../lib/three.module.min.js';
 import { rng } from './world.js';
 import { THEMES } from './themes.js';
@@ -15,7 +16,7 @@ import { txt } from './text.js';
 const V = THREE.Vector3, clamp = (a, b, c) => Math.max(b, Math.min(c, a)), sm = (t) => t * t * (3 - 2 * t), once = {};
 
 export class LevelHof extends Level0 {
-  constructor(g, seed) { super(g, seed); this.id = 188; this.name = txt('Ebene 188, Innenhof'); this.theme = THEMES.hof; this.step = 'stepB'; this.stepV = .7; this.stepSend = .7; this.space = 'garage'; this.amb = [['wind', .20, .8], ['room', .22, .7]]; this.humV = 0; this.events = {}; this.next = 2; this.sky = 1; this.skyT = 1; }
+  constructor(g, seed) { super(g, seed); this.id = 188; this.name = levelKurz(188); this.theme = THEMES.hof; this.step = 'stepB'; this.stepV = .7; this.stepSend = .7; this.space = 'garage'; this.amb = [['wind', .20, .8], ['room', .22, .7]]; this.humV = 0; this.events = {}; this.next = 2; this.sky = 1; this.skyT = 1; }
   build() {
     const g = this.g, w = this.w = genHof(this.seed), r = this.r = rng(this.seed ^ 0x3d51a7c3); g.gfx.setWorld(w, this.theme); const e = g.ents; e.reset(); g.audio.world = w; this.used = new Set(); this.safe = []; this.ph = []; w.panels.visible = false;
     this.fe = new Fenster(g, w.feat.spalten, r); this.laeden(e, w); this.tunnel(e, w); this.garten(e, w, r); this.leute(e, w, r); this.spiegel(e, w);
@@ -124,7 +125,7 @@ export class LevelHof extends Level0 {
   }
   rollo0(n) { const s = this.w.feat.spalten[n]; if (!s || s.b) return; s.ziel = s.zu = 0; s.gesehen = true; this.fe.rollo(s, 0); }
   *ankunft() { // das Tor ist offen, dahinter ist es hell
-    const g = this.g, A = g.audio, p = g.player, T = this, G = this.G; g.state = 'play'; if (!g.input.locked && !g.input.touch && !g.input.lockFailed && !g.opts.manual) g.input.lock(); this.voegel(true); for (let i = 0; i <= 26; i++) { g.fade = i / 26; g.flashW = (1 - i / 26) * .55 * g.set.flash; yield .04; } g.flashW = 0; yield () => HOF.z1 - p.z > .4 && p.z > 10; g.osd.show(txt('EBENE 188'), 5); g.sanity(12); yield 1.4; g.hint(txt('Endlich draußen.'), 3); g.ents.ringPhone(this.ph[0]); yield () => g.mp.bei('hof', HOF.z1 - p.z > 2.6 && p.z > 10); this.torZu(); yield 2.4; g.hint(g.objective, 5); yield 24; if (this.stage === 0 && !this.ph[0].got) g.hint(g.objective, 4);
+    const g = this.g, A = g.audio, p = g.player, T = this, G = this.G; g.state = 'play'; if (!g.input.locked && !g.input.touch && !g.input.lockFailed && !g.opts.manual) g.input.lock(); this.voegel(true); for (let i = 0; i <= 26; i++) { g.fade = i / 26; g.flashW = (1 - i / 26) * .55 * g.set.flash; yield .04; } g.flashW = 0; yield () => HOF.z1 - p.z > .4 && p.z > 10; g.osd.show(levelKurz(188).toUpperCase(), 5); g.sanity(12); yield 1.4; g.hint(txt('Endlich draußen.'), 3); g.ents.ringPhone(this.ph[0]); yield () => g.mp.bei('hof', HOF.z1 - p.z > 2.6 && p.z > 10); this.torZu(); yield 2.4; g.hint(g.objective, 5); yield 24; if (this.stage === 0 && !this.ph[0].got) g.hint(g.objective, 4);
   }
   torZu() { const g = this.g, A = g.audio, G = this.G; if (G.b.on) return; G.b.on = true; G.sp = 5.5; G.tgt = 0; A.at('gate', G.x, 1.5, G.z, { vol: 1.2, ref: 6, rate: 1.6 })?.stop(.5); g.run((function* () { yield .42; A.at('slam', G.x, .4, G.z, { vol: 1.7, ref: 7, send: 1 }); A.at('clang1', G.x, .8, G.z, { vol: 1, ref: 6, send: 1 }); g.player.shake = Math.max(g.player.shake, .5); })()); }
   voegel(an) { const A = this.g.audio; if (!an) { this.vg?.stop(.02); this.vg = null; return; } if (!this.vg || this.vg.dead) this.vg = A.at('vogel', HOF.x1 - 1, 15, HOF.z0 + 9, { vol: .55, ref: 14, roll: .5, loop: true, occ: false, send: .4 }); }
@@ -146,10 +147,15 @@ export class LevelHof extends Level0 {
     g.camOv = (c, dt) => { t += dt; const k = sm(clamp(t / 1.5, 0, 1)); u.value = sm(clamp((t - .35) / .8, 0, 1)) * 1.02; if (t > .3) R.mesh.visible = true; if (t > .3 && !loch) { loch = true; this.blende.show = this.blende2.show = true; g.gfx.U.uLoch.value.set(s.x, s.z, 1, 2); } if (t > 1.5 && w.floor) w.floor.visible = false; const ex = R.fest[0] + s.nx * .52, ez = R.fest[1] + s.nz * .52; if (t < 1.5) { c.position.set(a.x + (ex - a.x) * k, a.y + (1.74 - a.y) * k + Math.sin(k * 3.14) * .10, a.z + (ez - a.z) * k); c.rotation.set(a.p * (1 - k) - .12 * k, a.w + dw * k, Math.sin(k * 3.14) * .05, 'YXZ'); return; } if (t < 2.1) { const j = sm((t - 1.5) / .6); R.kamera(c, q, 1, t, dt); c.position.x += (ex - c.position.x) * (1 - j); c.position.y += (1.74 - c.position.y) * (1 - j); c.position.z += (ez - c.position.z) * (1 - j); this.weg = 2; return; } v = Math.min(9, v + dt * 6.5); q += v * dt; R.kamera(c, q, v, t, dt); ton?.set({ vol: .4 + v * .05, rate: .7 + v * .045 }); g.fade = 1 - sm(clamp((q - R.L * .55) / (R.L * .42), 0, 1)); };
     yield 1.5; A.play('whoosh', { vol: .5, rate: .8 }); yield .6; A.play('whoosh', { vol: .8 }); p.shake = .5; yield () => q > R.L * .97; g.blackV = 1; g.save.hof = true; g.store(); ton?.stop(.5); g.gfx.U.uLoch.value.set(0, 0, 0, 0); yield .5; g.camOv = null; g.god = false; A.stopAll(.6); yield .3; g.nextLevel(this.next);
   }
-  respawn(first) {
-    const g = this.g, p = g.player; this.aktiv = false; this.fang = null; this.licht(1); for (const F of this.fig) { F.st = 'weg'; F.s = null; F.e.show = false; F.e.mesh.visible = false; F.warn = false; } if (this.stage === 0) { p.reset(HOF.tx0 + 2.4, HOF.z1 - 2.8, 0); this.torZu(); g.flow((function* (T) { yield 3; g.ents.ringPhone(T.ph[0]); g.hint(g.objective, 4); })(this)); } else { p.reset(HOF.cx + .5, HOF.cz + 1.3, Math.random() * 6.28); g.flow((function* (T) { yield 3.6; g.hint(g.objective, 4); T.los(3); })(this)); } p.sanity = Math.max(60, p.sanity); p.bat = Math.max(35, p.bat); const T0 = this.ph[0]; if (this.stage > 0) { T0.done = T0.got = true; T0.state = 'idle'; } else if (T0.state === 'talk') T0.state = 'idle'; this.obj(); this.voegel(true);
+  // Tot: alle Rollläden wieder zu, und der Weg hinaus liegt hinter einem anderen
+  kostet() { return this.stage > 0 && !this.weg && this.w.feat.laden.some((s) => s.gesehen || s.gef); }
+  zurueck() {
+    const w = this.w, r = rng((this.seed ^ Math.imul(this.zn, 0x9e3779b1)) >>> 0), a = this.R; for (const s of w.feat.laden) { s.gesehen = s.gef = false; s.zu = s.ziel = 1; this.fe.rollo(s, 1); } this.wasser?.stop(.1); this.wasser = null; this.falsch = 0; this.stage = Math.min(this.stage, 1); const L = [...w.feat.laden].sort((p, q) => p.n - q.n).filter((s) => s !== a && w.dist(s.x, s.z, a.x, a.z) > 6 && w.dist(s.x, s.z, HOF.cx, HOF.cz) > 11.5); if (L.length) this.neuZiel(r.pick(L).n); this.nh = txt('Alle Rollläden sind wieder zu. Und das Fenster ist jetzt woanders.'); this.obj();
   }
-  saveState() { return { z: this.R.n, o: this.w.feat.laden.filter((s) => s.gesehen && s !== this.R).map((s) => s.n) }; }
+  respawn(first) {
+    const g = this.g, p = g.player; this.aktiv = false; this.fang = null; this.licht(1); for (const F of this.fig) { F.st = 'weg'; F.s = null; F.e.show = false; F.e.mesh.visible = false; F.warn = false; } if (this.stage === 0) { p.reset(HOF.tx0 + 2.4, HOF.z1 - 2.8, 0); this.torZu(); g.flow((function* (T) { yield 3; g.ents.ringPhone(T.ph[0]); g.hint(g.objective, 4); })(this)); } else { p.reset(HOF.cx + .5, HOF.cz + 1.3, Math.random() * 6.28); g.flow((function* (T) { yield 3.6; if (T.nh) { g.hint(T.nh, 4.5); T.nh = null; yield 4.6; } g.hint(g.objective, 4); T.los(3); })(this)); } p.sanity = Math.max(60, p.sanity); p.bat = Math.max(35, p.bat); const T0 = this.ph[0]; if (this.stage > 0) { T0.done = T0.got = true; T0.state = 'idle'; } else if (T0.state === 'talk') T0.state = 'idle'; this.obj(); this.voegel(true);
+  }
+  saveState() { return { zn: this.zn, z: this.R.n, o: this.w.feat.laden.filter((s) => s.gesehen && s !== this.R).map((s) => s.n) }; }
   why(kind) { return kind === 'figur' ? 'figur' : null; }
   // Du drehst dich um, und es ist zu spät. Danach stehst du selbst am Fenster, ganz oben, und unten geht jemand weg, der aussieht wie du
   *deathSeq() {

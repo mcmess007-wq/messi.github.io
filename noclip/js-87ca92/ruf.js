@@ -1,4 +1,5 @@
 // Ebene !: Hinter der Stahltür ist es hell, sauber und still. Eine Durchsage heißt dich willkommen. Dann geht der Alarm los, und alles, was da ist, läuft dir nach.
+import { levelKurz } from './reihe.js';
 import * as THREE from '../lib/three.module.min.js';
 import { rng } from './world.js';
 import { THEMES } from './themes.js';
@@ -17,7 +18,7 @@ const V = THREE.Vector3, clamp = (a, b, c) => Math.max(b, Math.min(c, a)), sm = 
 const OBEN = 2.36, SPALT = 1.17; // Unterkante des Brandschutztors: offen und verklemmt
 
 export class LevelRuf extends Level3 {
-  constructor(g, seed) { super(g, seed); this.id = 999; this.name = txt('Ebene !'); this.theme = THEMES.klinik; this.step = 'stepB'; this.stepV = .75; this.stepSend = .5; this.space = 'garage'; this.amb = [['room', .34, 1.1], ['amb0', .10, 1.2]]; this.humV = .16; this.events = {}; this.wo = 0; }
+  constructor(g, seed) { super(g, seed); this.id = 999; this.name = levelKurz(999); this.theme = THEMES.klinik; this.step = 'stepB'; this.stepV = .75; this.stepSend = .5; this.space = 'garage'; this.amb = [['room', .34, 1.1], ['amb0', .10, 1.2]]; this.humV = .16; this.events = {}; this.wo = 0; }
   build() {
     const g = this.g, w = this.w = genRuf(this.seed), f = w.feat, r = this.r = rng(this.seed ^ 0x1b56c4e9); g.gfx.setWorld(w, this.theme); const e = g.ents; e.reset(); g.audio.world = w; this.used = new Set(); this.safe = []; this.steam = new Steam(g); this.vl = []; this.gates = []; this.ph = []; this.ledM = []; this.tint('klinik');
     this.paths(f); this.sperren(e, w, r, f); this.einrichten(e, w, r, f); this.bl = { k: 0 }; this.fin = new Finale(g, this); this.fin.build(e, w, r, f.room); this.meute(e);
@@ -79,7 +80,7 @@ export class LevelRuf extends Level3 {
     const a = this.at(-.6), d = this.dir2(1); p.reset(w0(this, a[0]), w0(this, a[1]), Math.atan2(-d[0], -d[1])); g.run(this.ankunft());
   }
   *ankunft() { // dunkle Schleuse, dann Licht, dann geht die Tür auf
-    const g = this.g, A = g.audio, w = this.w, p = g.player, S = w.lights.find((l) => l.zone === 'schleuse'), D = this.dS; S.mode = 'dead'; S.on = 0; for (const l of w.lights) if (l.zone === 'flur') l.on = 0; this.dVor.on = false; g.state = 'play'; g.fade = 1; if (!g.input.locked && !g.input.touch && !g.input.lockFailed && !g.opts.manual) g.input.lock(); A.play('breath', { vol: .55 })?.stop(4); yield 2.6; A.at('switch', S.x, 2.5, S.z, { vol: 1.1 }); S.mode = 'ok'; S.on = 1; S.off = .06; yield .5; S.off = .08; yield 1.0; g.osd.show(txt('EBENE !'), 5); yield 1.6; for (const l of w.lights) if (l.zone === 'flur') l.on = 1; A.at('ding', D.x, 2.2, D.z, { vol: .8, rate: .8 }); yield .7; D.locked = false; g.ents.openDoor(D, p); D.v = 1.6; A.at('gate', D.x, 1.1, D.z, { vol: .35, rate: 1.4 })?.stop(1.6); this.musik(); g.hint(g.objective, 4); yield* this.empfang();
+    const g = this.g, A = g.audio, w = this.w, p = g.player, S = w.lights.find((l) => l.zone === 'schleuse'), D = this.dS; S.mode = 'dead'; S.on = 0; for (const l of w.lights) if (l.zone === 'flur') l.on = 0; this.dVor.on = false; g.state = 'play'; g.fade = 1; if (!g.input.locked && !g.input.touch && !g.input.lockFailed && !g.opts.manual) g.input.lock(); A.play('breath', { vol: .55 })?.stop(4); yield 2.6; A.at('switch', S.x, 2.5, S.z, { vol: 1.1 }); S.mode = 'ok'; S.on = 1; S.off = .06; yield .5; S.off = .08; yield 1.0; g.osd.show(levelKurz(999).toUpperCase(), 5); yield 1.6; for (const l of w.lights) if (l.zone === 'flur') l.on = 1; A.at('ding', D.x, 2.2, D.z, { vol: .8, rate: .8 }); yield .7; D.locked = false; g.ents.openDoor(D, p); D.v = 1.6; A.at('gate', D.x, 1.1, D.z, { vol: .35, rate: 1.4 })?.stop(1.6); this.musik(); g.hint(g.objective, 4); yield* this.empfang();
   }
   // Kaufhausmusik aus einem Deckenlautsprecher
   musik() { const A = this.g.audio; this.mus = A.at('musicbox', this.dose.x, 2.6, this.dose.z, { vol: .55, ref: 5, loop: true, occ: false, send: 1, rate: .92 }); }
