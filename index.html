@@ -11,22 +11,50 @@
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="description" content="Browser games to play alone or with friends.">
+<meta name="theme-color" content="#14202b">
+<link rel="icon" href="bild/flaschen_icon.png">
 <style>
-*{box-sizing:border-box;margin:0}html,body{height:100%;background:#000}
-body{display:grid;grid-template-columns:1fr 1fr;font:600 20px/1.2 system-ui,sans-serif}
-a{position:relative;overflow:hidden;color:#fff;text-decoration:none;min-height:0}
-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:transform .5s}
-a:hover img,a:focus-visible img{transform:scale(1.03)}a:focus-visible{outline:4px solid #fff;outline-offset:-8px}
-span{position:absolute;left:0;right:0;bottom:0;padding:60px 24px 22px;background:linear-gradient(transparent,rgba(0,0,0,.82))}
-.n img{object-position:14% 50%}.i img{object-position:50% 50%}
-@media(max-aspect-ratio:1/1){body{grid-template-columns:none;grid-template-rows:1fr 1fr}}
-@media(prefers-reduced-motion:reduce){img{transition:none}}
+/* 8-Punkte-Raster. Hinter den Kacheln liegt unscharf das Bild des Spiels, auf das man gerade zeigt */
+@font-face{font-family:dela;src:url(schrift/dela.woff2);font-display:swap}
+@font-face{font-family:insel;src:url(schrift/insel.woff2);font-display:swap}
+@font-face{font-family:sofia;src:url(schrift/sofia.woff2);font-display:swap}
+*{box-sizing:border-box;margin:0}
+html{height:100%;background:#14202b}
+body{min-height:100%;display:grid;align-content:center;justify-items:center;gap:56px;padding:40px max(24px,env(safe-area-inset-right)) 40px max(24px,env(safe-area-inset-left));color:#fff;font:20px/1.3 sofia,"Arial Narrow",system-ui,sans-serif;overflow-x:hidden}
+.grund{position:fixed;inset:-64px;z-index:-1;background:center/cover;filter:blur(40px) saturate(1.2) brightness(.42);opacity:0;transition:opacity .6s}.grund.an{opacity:1}
+header{text-align:center}
+h1{font:400 clamp(36px,5vw,64px)/1 dela,"Arial Black",sans-serif}
+header p{margin-top:12px;font-size:22px;opacity:.85}
+main{display:grid;grid-template-columns:repeat(3,minmax(0,288px));gap:40px}
+a{color:inherit;text-decoration:none;display:grid;grid-template-rows:56px auto auto;outline:0}
+h2{align-self:end;font-size:22px;line-height:1.05;text-align:center;padding-bottom:12px;font-weight:400}
+.n h2{font-family:"Arial Narrow",sofia,sans-serif;font-weight:700;font-size:34px;letter-spacing:.06em;color:#f3df8c}
+.i h2{font-family:insel;font-size:30px;color:#ffb057}
+.f h2{font-family:dela;font-size:27px;color:#ffc72c}
+.bild{aspect-ratio:4/3;border-radius:12px;overflow:hidden;box-shadow:0 0 0 3px #fff2,0 16px 40px #0008;transition:transform .2s,box-shadow .2s}
+.bild img{display:block;width:100%;height:100%;object-fit:cover}
+.n img{object-position:12% 50%}.i img{object-position:52% 50%}.f img{object-position:50% 50%}
+a p{margin-top:16px;text-align:center;font-size:18px;opacity:.85}
+a:hover .bild,a:focus-visible .bild{transform:translateY(-6px);box-shadow:0 0 0 4px var(--c),0 24px 48px #000a}a:active .bild{transform:scale(.98)}
+.n{--c:#f3df8c}.i{--c:#ffb057}.f{--c:#ffc72c}
+@media(max-width:860px) and (min-aspect-ratio:1/1){main{gap:24px}.n h2{font-size:26px}.i h2{font-size:23px}.f h2{font-size:21px}}
+@media(max-height:480px){body{gap:16px;padding-block:16px}h1{font-size:28px}header p{margin-top:4px;font-size:16px}main{grid-template-columns:repeat(3,minmax(0,208px))}a{grid-template-rows:32px auto auto}h2{padding-bottom:8px}a p{margin-top:8px;font-size:15px}}
+@media(max-aspect-ratio:1/1) and (max-width:700px){body{gap:32px}main{grid-template-columns:minmax(0,248px);gap:24px}a{grid-template-rows:auto auto}a p{display:none}.bild{aspect-ratio:16/10}h2{padding-bottom:8px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
 <body>
-<a class="n" href="noclip/"><img src="bild/noclip.jpg" alt=""><span>NOCLIP Backrooms</span></a>
-<a class="i" href="insel/"><img src="bild/insel.jpg" alt=""><span>Tung Tung Tung Island</span></a>
+<div class="grund" data-g="n" style="background-image:url(bild/noclip.jpg)"></div><div class="grund" data-g="i" style="background-image:url(bild/insel.jpg)"></div><div class="grund an" data-g="f" style="background-image:url(bild/flaschen.jpg)"></div>
+<header><h1>Claude Games</h1><p>Play alone or with friends. Right in the browser.</p></header>
+<main>
+<a class="n" href="noclip/"><h2>NOCLIP Backrooms</h2><div class="bild"><img src="bild/noclip.jpg" alt=""></div><p>Find the way out. Don’t run into it.</p></a>
+<a class="i" href="insel/"><h2>Tung Tung Tung Island</h2><div class="bild"><img src="bild/insel.jpg" alt=""></div><p>Crash, hide, escape. Or get married.</p></a>
+<a class="f" href="flaschen/"><h2>PFANDKAMPF</h2><div class="bild"><img src="bild/flaschen.jpg" alt=""></div><p>Bottles beat each other up. 1 vs 1.</p></a>
+</main>
+<script>
+for (const a of document.querySelectorAll('main a')) for (const e of ['pointerenter', 'focus']) a.addEventListener(e, () => document.querySelectorAll('.grund').forEach((g) => g.classList.toggle('an', g.dataset.g === a.className)));
+</script>
 </body>
 </html>
