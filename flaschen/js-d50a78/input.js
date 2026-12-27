@@ -5,18 +5,26 @@ export const TASTEN = {
   p1: { KeyA: 'L', KeyD: 'R', KeyW: 'U', KeyS: 'D', KeyF: 'P', KeyG: 'K', KeyH: 'S', KeyR: 'T', KeyT: 'X' },
   p2: { ArrowLeft: 'L', ArrowRight: 'R', ArrowUp: 'U', ArrowDown: 'D', KeyJ: 'P', KeyK: 'K', KeyL: 'S', KeyI: 'T', KeyO: 'X', Numpad1: 'P', Numpad2: 'K', Numpad3: 'S', Numpad4: 'T', Numpad5: 'X' },
 };
+// Knöpfe nach Lage (Standard-Belegung): 0 unten, 1 rechts, 2 links, 3 oben, 4 bis 7 Schultertasten, 9 Start
+const PADK = { P: 2, K: 0, S: 3, T: 4, X: 5 }, NAMEN = { xbox: ['A', 'B', 'X', 'Y', 'LB', 'RB'], ps: ['✕', '○', '□', '△', 'L1', 'R1'], nin: ['B', 'A', 'Y', 'X', 'L', 'R'] };
 export class Eingabe {
   constructor() {
-    this.k = new Set(); this.kurz = new Map(); this.t = 0; this.tk = 0; this.zwei = false; this.art = matchMedia('(pointer:coarse)').matches ? 'touch' : 'tasten'; this.an = false; this.padAlt = [];
+    this.k = new Set(); this.kurz = new Map(); this.t = 0; this.tk = 0; this.zwei = false; this.art = matchMedia('(pointer:coarse)').matches ? 'touch' : 'tasten'; this.an = false; this.aktiv = 0; addEventListener('gamepadconnected', () => this.padNeu?.(true)); addEventListener('gamepaddisconnected', () => { if (!this.pads.length) { if (this.art === 'pad') this.setArt('tasten'); this.padNeu?.(false); } });
     addEventListener('keydown', (e) => { if (e.target?.matches?.('input[type=text]')) return; if (this.an && !e.metaKey && !e.ctrlKey && (e.code.startsWith('Arrow') || e.code === 'Space')) e.preventDefault(); if (!e.repeat) { this.k.add(e.code); this.kurz.set(e.code, 1); this.setArt('tasten'); this.taste?.(e); } });
     addEventListener('keyup', (e) => this.k.delete(e.code)); addEventListener('blur', () => { this.k.clear(); this.t = 0; }); addEventListener('pointerdown', (e) => { if (e.pointerType === 'touch') this.setArt('touch'); }, true);
   }
   setArt(a) { if (this.art !== a) { this.art = a; this.artNeu?.(a); } }
   karte(m) { let b = 0; for (const c of this.k) if (m[c]) b |= B[m[c]]; for (const c of this.kurz.keys()) if (m[c]) b |= B[m[c]]; return b; }
+  get pads() { return [...(navigator.getGamepads?.() || [])].filter((p) => p && p.connected !== false && p.buttons.length > 3); }
+  // Alleine zählt der Controller, der zuletzt gedrückt wurde. Zu zweit hat jeder seinen, gibt es nur einen, gehört er Spieler 2 und Spieler 1 nimmt die Tastatur
   pad(i) {
-    const P = [...(navigator.getGamepads?.() || [])].filter(Boolean), p = P[i]; if (!p) return 0; const x = p.axes[0] || 0, y = p.axes[1] || 0, h = (n) => p.buttons[n]?.pressed || p.buttons[n]?.value > .4; let b = 0; if (x < -.45 || h(14)) b |= B.L; if (x > .45 || h(15)) b |= B.R; if (y < -.55 || h(12)) b |= B.U; if (y > .5 || h(13)) b |= B.D; if (h(2)) b |= B.P; if (h(0)) b |= B.K; if (h(3) || h(1)) b |= B.S; if (h(4) || h(6)) b |= B.T; if (h(5) || h(7)) b |= B.X; if (b) this.setArt('pad'); return b;
+    const P = this.pads; let p; if (this.zwei) p = P.length < 2 ? (i ? P[0] : null) : P[i]; else { const n = P.findIndex((q) => q.buttons.some((b) => b.pressed) || Math.abs(q.axes[0]) > .6 || Math.abs(q.axes[1]) > .6); if (n >= 0) this.aktiv = n; p = P[this.aktiv] || P[0]; } if (!p) return 0; let x = p.axes[0] || 0, y = p.axes[1] || 0; if (p.mapping !== 'standard' && p.axes.length > 9 && p.axes[9] >= -1 && p.axes[9] <= 1.01) { const w = Math.round((p.axes[9] + 1) * 3.5) * Math.PI / 4; x = Math.sin(w); y = -Math.cos(w); } /* Steuerkreuz ohne Standard-Belegung */ const h = (n) => p.buttons[n]?.pressed || p.buttons[n]?.value > .4; let b = 0; if (x < -.45 || h(14)) b |= B.L; if (x > .45 || h(15)) b |= B.R; if (y < -.55 || h(12)) b |= B.U; if (y > .5 || h(13)) b |= B.D; if (h(2)) b |= B.P; if (h(0)) b |= B.K; if (h(3) || h(1)) b |= B.S; if (h(4) || h(6)) b |= B.T; if (h(5) || h(7)) b |= B.X; if (b) this.setArt('pad'); return b;
   }
-  pause() { const p = [...(navigator.getGamepads?.() || [])].filter(Boolean).some((q) => q.buttons[9]?.pressed), n = p && !this.pa; this.pa = p; return n; }
+  get startAn() { return this.pads.some((q) => q.buttons[9]?.pressed); }
+  pause() { const p = this.startAn, n = p && !this.pa; this.pa = p; return n; }
+  // Beschriftung passend zum Controller in der Hand. t: P K S T X, ok, zur
+  knopf(t) { const p = this.pads[this.aktiv] || this.pads[0], id = p?.id || '', N = NAMEN[/054c|playstation|dualsense|dualshock|^wireless controller/i.test(id) ? 'ps' : /057e|nintendo|switch|joy-con/i.test(id) ? 'nin' : 'xbox']; return N[t === 'ok' ? 0 : t === 'zur' ? 1 : PADK[t]]; }
+  ruettel(i, k, ms) { if (this.art !== 'pad') return; const P = this.pads, p = this.zwei ? (P.length < 2 ? (i ? P[0] : null) : P[i]) : P[this.aktiv]; try { p?.vibrationActuator?.playEffect?.('dual-rumble', { duration: ms, strongMagnitude: Math.min(1, k), weakMagnitude: Math.min(1, k * .7) })?.catch?.(() => 0); } catch (e) { /* kann nicht rütteln */ } }
   // Eingaben für dieses Bild. Kurze Antipper gehen nicht verloren
   lies(i) { const b = this.zwei ? this.karte(i ? TASTEN.p2 : TASTEN.p1) | this.pad(i) | (i ? 0 : this.t | this.tk) : this.karte(TASTEN.solo) | this.pad(0) | this.t | this.tk; if (!this.zwei || i) { this.kurz.clear(); this.tk = 0; } return b; }
   leer() { this.k.clear(); this.kurz.clear(); this.t = this.tk = 0; }

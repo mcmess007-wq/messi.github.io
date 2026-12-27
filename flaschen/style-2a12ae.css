@@ -153,3 +153,6 @@ input::placeholder{color:#1b121070;font-weight:600}
 .zeile{grid-template-columns:1fr;gap:0;padding:8px 0}.zwei{grid-template-columns:1fr}.oben{grid-template-columns:1fr 60px 1fr}.uhr{width:60px;height:60px;font-size:20px}.seite .flasche{height:28px}.unterz b{font-size:var(--s2)}.bereit{display:none}.finwahl .reihe{flex-direction:column}.finwahl .reihe button{width:min(320px,88vw);min-height:60px}
 .bonblatt{grid-template-columns:min(340px,100%);justify-content:center;align-content:start;overflow:auto;background:#1b121080}.bonk{align-self:start}.pausek{top:112px}.finwahl.hatT{bottom:calc(var(--u) + 184px)}}
 @media(prefers-reduced-motion:reduce){.wort,.band,.blatt{animation-duration:.01s}}
+
+.ueber{font:900 var(--s3)/1 sofia;margin:16px 0 8px}.ueber:first-child{margin-top:0}.padsatz{margin:8px 0 16px}
+.hinweis{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:60;background:var(--papier);color:var(--tinte);font:900 var(--s3)/1 sofia;padding:12px 24px;border-radius:4px;pointer-events:none}
