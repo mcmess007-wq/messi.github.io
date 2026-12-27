@@ -26,9 +26,11 @@ void main(){ vec2 uv = vU;
  c += texture2D(b1, uv).rgb*.42 + texture2D(b2, uv).rgb*.34; c *= ton; c = mix(c, bf*3., bz);
  vec2 v = (vU - .5)*vec2(min(asp, 1.6)*.72, 1.); c *= 1. - smoothstep(.30, .95, length(v))*(.55 + dk*.4); c *= 1. - dk*.55;
  c = aces(c); float l = dot(c, vec3(.3, .59, .11)); c = mix(vec3(l), c, sat); c = c + schw*(1. - l)*(1. - l); c = pow(clamp(c, 0., 1.), vec3(1./2.2)); c += (h(vU*T + 3.1) - .5)*.018; gl_FragColor = vec4(c, 1.); }` });
+    // Eingebaute Laptop-Grafik: weniger MSAA und kleiner anfangen, regel() geht hoch, wenn Luft ist
+    const gl = this.r.getContext(), e = gl.getExtension('WEBGL_debug_renderer_info'), n = String(gl.getParameter(e ? e.UNMASKED_RENDERER_WEBGL : gl.RENDERER)); this.klein = /Intel|Radeon\(TM\) Graphics|Vega \d+ Graphics/i.test(n) && !/Arc\(TM\) [AB]\d/i.test(n);
     this.guete(q); addEventListener('resize', () => this.mass()); this.mass();
   }
-  guete(n) { this.name = n; const q = this.q = GUETE[n]; this.r.shadowMap.enabled = !!q.schatten; this.r.toneMapping = q.post ? THREE.NoToneMapping : THREE.ACESFilmicToneMapping; this.scene.traverse((o) => { if (o.material) for (const m of [].concat(o.material)) m.needsUpdate = true; }); this.skal = 1; this.mass(); }
+  guete(n) { this.name = n; const q = this.q = { ...GUETE[n] }; if (this.klein) q.msaa = Math.min(q.msaa, 2); this.r.shadowMap.enabled = !!q.schatten; this.r.toneMapping = q.post ? THREE.NoToneMapping : THREE.ACESFilmicToneMapping; this.scene.traverse((o) => { if (o.material) for (const m of [].concat(o.material)) m.needsUpdate = true; }); this.skal = this.klein && q.post ? .7 : 1; this.deckel = 1; this.langs = 0; this.mass(); }
   mass() {
     const w = innerWidth, h = innerHeight, p = Math.min(devicePixelRatio || 1, this.q.px) * this.skal; this.w = w; this.h = h; this.r.setPixelRatio(p); this.r.setSize(w, h, false); const W = this.W = Math.max(2, Math.round(w * p)), H = this.H = Math.max(2, Math.round(h * p)); this.cam.aspect = w / h; this.cam.updateProjectionMatrix(); for (const t of ['tA', 'b1', 'b1b', 'b2', 'b2b']) { this[t]?.dispose(); this[t] = null; }
     if (this.q.post) { const o = { type: THREE.HalfFloatType, depthBuffer: false }; this.tA = new THREE.WebGLRenderTarget(W, H, { type: THREE.HalfFloatType, samples: this.q.msaa }); const k = (d) => new THREE.WebGLRenderTarget(Math.max(2, W / d | 0), Math.max(2, H / d | 0), o); this.b1 = k(4); this.b1b = k(4); this.b2 = k(16); this.b2b = k(16); } this.onMass?.();
@@ -37,7 +39,7 @@ void main(){ vec2 uv = vU;
   schirm(p, o = new THREE.Vector2()) { const v = p.clone().project(this.cam); return o.set(v.x * .5 + .5, v.y * .5 + .5); }
   pass(m, z) { this.q2.material = m; this.r.setRenderTarget(z); this.r.render(this.qs, this.qc); }
   // Läuft es zu langsam, wird das Bild kleiner gerechnet, bis es passt
-  regel(dt) { if (dt > .2) return; this.fps = damp(this.fps, 1 / Math.max(dt, .001), 1.2, dt); if (this.fest) return; this.langs = this.fps < 50 ? this.langs + dt : this.fps > 58 ? Math.min(0, this.langs) - dt : 0; if (this.langs > 1.6 && this.skal > .5) { this.skal = Math.max(.5, this.skal * .85); this.langs = 0; this.mass(); } else if (this.langs < -14 && this.skal < 1) { this.skal = Math.min(1, this.skal * 1.1); this.langs = 0; this.mass(); } }
+  regel(dt) { if (dt > .2) return; this.fps = damp(this.fps, 1 / Math.max(dt, .001), 1.2, dt); if (this.fest) return; this.langs = this.fps < 50 ? this.langs + dt : this.fps > 58 ? Math.min(0, this.langs) - dt : 0; if (this.langs > 1.6 && this.skal > .5) { this.skal = Math.max(.5, this.skal * .85); if (this.hoch) this.deckel = this.skal; this.hoch = false; this.langs = 0; this.mass(); } else if (this.langs < -14 && this.skal < this.deckel) { this.skal = Math.min(this.deckel, this.skal * 1.1); this.hoch = true; this.langs = 0; this.mass(); } }
   bild(dt) {
     const r = this.r; this.zeit += dt; r.info.reset(); for (const w of this.wellen) { w.z += dt * 1.35; w.w *= Math.exp(-dt * 6); } this.rad = damp(this.rad, 0, 7, dt); this.ca = damp(this.ca, 0, 8, dt); this.blitz = damp(this.blitz, 0, 16, dt); this.vorher?.(r);
     if (!this.q.post) { r.setRenderTarget(null); r.render(this.scene, this.cam); return; }
