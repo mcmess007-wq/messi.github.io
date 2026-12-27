@@ -6,7 +6,7 @@ import { Freund } from './freund.js';
 import { txt, levelName } from './text.js';
 import { W } from './world.js';
 const V = THREE.Vector3, r2 = (v) => Math.round(v * 100) / 100, zahl = (v, d = 0) => (Number.isFinite(v) ? v : d), dreh = (a) => a - Math.PI * 2 * Math.round(a / (Math.PI * 2));
-export const VERSION = '7', WEB = 'https://mcmess007-wq.github.io/messi.github.io/noclip/';
+export const VERSION = '9', WEB = 'https://mcmess007-wq.github.io/messi.github.io/noclip/';
 const RUHIG = ['roam', 'alert', 'search'], RUHIGW = ['lurk', 'hunt', 'peek', 'crawl'], MERKEN = new Set(['adv', 'nimm', 'kasten', 'hebel', 'zu', 'dampf', 'rollo', 'fenster', 'ziel', 'sort', 'frei', 'tuer', 'neu', 'wand']), ALT = new Set(['kasten', 'hebel', 'zu', 'dampf', 'rollo', 'fenster', 'ziel']); // ALT: gilt nur bis zum nächsten 'neu' (alle tot, Level zurückgesetzt)
 const wie = (o) => JSON.stringify([o.a, o.d, zahl(o.z)]);
 
@@ -105,6 +105,7 @@ export class Koop {
   // Alle waren tot: Das Level fängt für alle gleich wieder an. Wer hier doch noch lebt, kommt mit an den Anfang, sonst stünde er hinter einer Sperre
   t_neu(n, v, still) { const g = this.g, L = g.level; if (!L.zurueck || !(n > (L.zn || 0))) return; L.zn = n; L.zurueck(); g.checkpoint(); if (still || !['play', 'pause', 'read'].includes(g.state)) return; if (g.call) g.hang(false); g.player.grab = false; g.endFlows(); L.respawn(true); if (g.state === 'play') g.run(g.wake(2.2)); }
   t_dampf(i, v, still) { const L = this.g.level; if (L.id === 3 && L.gates[i]) L.open(L.gates[i], still); }
+  t_deckel() { const L = this.g.level; if (L.id === 2) L.deckel(true); }
   t_abfluss() { const L = this.g.level; if (L.id === 2) L.exit(true); }
   t_druck() { const L = this.g.level; if (L.id === 3) L.welle(); }
   // Einer rutscht, alle rutschen

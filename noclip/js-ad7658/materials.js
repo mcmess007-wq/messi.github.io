@@ -144,6 +144,7 @@ void main(){
 
 const FLOOR = `${HEAD}
 void main(){
+  if(uLoch.w>1.5){ vec2 o=vP.xz-uLoch.xy; o-=uS*floor(o/uS+.5); if(dot(o,uHof.zw)<-.05&&max(abs(o.x),abs(o.y))<16.) discard; } // hinter dem offenen Fenster liegt nur die Rutsche
   vec3 Ng=vec3(0.,1.,0.); vec2 q=vP.xz;
   vec4 m=texture(uMacro,q*8./uS), m2=texture(uMacro,q.yx*29./uS+.31), m3=texture(uMacro,q*110./uS);
   vec2 uv=q/FSCALE; vec2 sg=texture(uSdf,q/uS).rg; float d=sg.r; float rough,spec=.35; vec3 alb,nm;
@@ -217,6 +218,7 @@ void main(){
 const CEIL = `${HEAD}
 uniform float uMissing;
 void main(){
+  if(uLoch.w>.5&&uLoch.w<1.5){ vec2 o=vP.xz-uLoch.xy; o-=uS*floor(o/uS+.5); if(dot(o,o)<uLoch.z*uLoch.z) discard; } // Schacht nach oben
   vec3 Ng=vec3(0.,-1.,0.); vec2 q=vP.xz; vec2 uv=q/CSCALE; float d=sdf(q);
   vec4 m=texture(uMacro,q*8./uS); vec3 alb=texture(uMap,uv).rgb, nm=texture(uNrm,uv).xyz; float rough=nm.z,spec=.35; nm.xy=nm.xy*2.-1.; float ao=1.;
   #if THEME==0 || THEME==3

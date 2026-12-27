@@ -22,6 +22,7 @@ const TINT = {
 };
 const COLS = ['#8a1d14', '#b58a14'], CNAME = ['rot', 'gelb'];
 
+const ENDE = .42; // so weit über der Unterkante des Schachts hört die Leiter auf
 export class Level3 extends Level0 {
   constructor(g, seed) { super(g, seed); this.id = 3; this.name = levelKurz(3); this.theme = THEMES.tunnel; this.step = 'stepB'; this.stepV = .8; this.stepSend = .45; this.space = 'pipe'; this.amb = [['drone2', .32], ['room', .4, .7], ['wind', .16, .8]]; this.humV = .12; this.events = { shift: 0, slam: 0, crawl: 3.4, burst: 2.2, knock: 1, steps: 1.6, lamps: 1.8, flick: 1.2, vox: 1.4 }; this.opened = 0; }
   build() {
@@ -109,45 +110,46 @@ export class Level3 extends Level0 {
   // ---------- Ablauf ----------
   obj() { const g = this.g; g.objective = this.stage === 0 ? (this.opened < 2 ? txt('Irgendwo klingelt es. Dampf versperrt den Weg ({0} von 2 Ventilen zu).', this.opened) : txt('Der Weg zur Schaltwarte ist frei. Geh ans Telefon.')) : this.offen ? txt('Geh durch die Stahltür.') : txt('Hör dir an, was die Stimme sagt.'); }
   start(fresh, stage) {
-    const g = this.g, p = g.player, S = this.S; this.stage = stage; g.fade = 0; g.blackV = 0; g.freshN = 5; const n = Math.min(2, g.lauf?.x?.g || 0); if (stage > 0 || (fresh && n)) for (let i = 0; i < (stage > 0 ? 2 : n); i++) this.open(this.gates[i], true); this.obj();
+    const g = this.g, p = g.player, S = this.S; g.gfx.U.uLoch.value.set(S.x, S.z, .585, 1); /* die Decke ist am Schacht offen */ this.stage = stage; g.fade = 0; g.blackV = 0; g.freshN = 5; const n = Math.min(2, g.lauf?.x?.g || 0); if (stage > 0 || (fresh && n)) for (let i = 0; i < (stage > 0 ? 2 : n); i++) this.open(this.gates[i], true); this.obj();
     if (stage === 0 && !this.opened) { p.reset(S.x, S.z, this.faceOut(S)); g.run(this.intro3()); } else { this.respawn(true); g.run(g.wake(2.2)); }
   }
   faceOut(n) { const v = DV[n.dirs[0]]; return Math.atan2(-v[0], -v[1]); }
   // Die Leiter hinunter. Die letzte Sprosse hält nicht
   *intro3() {
-    const g = this.g, A = g.audio, p = g.player, T = this, S = this.S, H = this.w.H, L = this.le, v = L.v, by = p.yaw, ly = Math.atan2(-v[0], -v[1]), Y0 = H + 4.6, Y1 = 2.42, n = Math.round((Y0 - Y1) / .3), TS = .56; g.state = 'cut'; g.blackV = 0; A.play('breath', { vol: .5 })?.stop(5); let t = 0, st = -1, fall = -1, dreh = 0;
+    const g = this.g, A = g.audio, p = g.player, T = this, S = this.S, H = this.w.H, L = this.le, v = L.v, by = p.yaw, ly = Math.atan2(-v[0], -v[1]), Y0 = H + 4.4, Y1 = H + ENDE + 1.25, n = Math.round((Y0 - Y1) / .3), TS = .22, FALL = .74, AUF = 2.1; g.state = 'cut'; g.blackV = 0; A.play('breath', { vol: .5 })?.stop(5); let t = 0, st = -1, fall = -1, dreh = 0;
     let d = by - ly; d -= Math.PI * 2 * Math.round(d / (Math.PI * 2)); const an = v[0] * -.14, bn = v[1] * -.14; this.le.licht.k = 1; g.camOv = (c, dt) => {
-      t += dt; g.fade = Math.min(1, t / .9); const u = clamp(t / TS, 0, n), k = Math.floor(u), f = sm(clamp((u - k) * 1.5, 0, 1)); if (fall < 0) {
-        if (k !== st && k < n) { st = k; A.at(k % 2 ? 'knock0' : 'knock1', S.x, Math.max(1, Y0 - k * .3 - .9), S.z, { vol: .5, ref: 1.6, rate: 1.25 + (k % 3) * .1, occ: false, send: 1 }); }
-        const y = Y0 - (k + f) * .3, sw = Math.sin((k + f) * Math.PI) * .035; c.position.set(S.x + an + v[1] * sw, y, S.z + bn - v[0] * sw); const runter = clamp((3.6 - y) / .8, 0, 1); c.rotation.set(-.10 - .42 * runter + .05 * Math.sin((k + f) * Math.PI), ly + sw * 1.6, sw * .9, 'YXZ'); if (u >= n) { fall = 0; T.le.bricht(); A.at('crack0', S.x, 1.3, S.z, { vol: 1 }); A.at('clang0', S.x, .6, S.z, { vol: 1.1, occ: false }); p.shake = 1; }
-      } else { fall += dt; const e = clamp(fall / .34, 0, 1), y = fall < .34 ? Y1 - 1.75 * e * e : .67 + .95 * sm(clamp((fall - 1.0) / 1.5, 0, 1)); if (e >= 1 && !T.unten) { T.unten = true; A.play('fallen', { vol: .8 }); A.at('splash0', S.x, .1, S.z, { vol: .8 }); p.shake = 1.4; T.steam.burst({ x: S.x, y: .1, z: S.z, d: [0, 1, 0], len: 1.2, w: 1.6, a: .3, vol: 0 }, .5); } dreh = sm(clamp((fall - .9) / 1.7, 0, 1)); const q = 1 - sm(clamp((fall - 1.9) / .7, 0, 1)); c.position.set(S.x + an * q, y, S.z + bn * q); c.rotation.set((-.55 - .35 * Math.min(1, fall * 4)) * (1 - dreh), ly + d * dreh, .16 * Math.sin(clamp(fall / 1.6, 0, 1) * Math.PI), 'YXZ'); }
-    }; yield n * TS + .34 + 2.7; g.camOv = null; g.fade = 1; g.state = 'play'; if (!g.input.locked && !g.input.touch && !g.input.lockFailed && !g.opts.manual) g.input.lock(); g.osd.show(levelKurz(3).toUpperCase(), 5); yield 1.2; g.ents.ringPhone(this.ph[0]); this.obj(); g.hint(txt('Irgendwo in den Rohren klingelt ein Telefon.'), 5); yield 9; if (!g.player.flash) g.tip('light', 5);
+      t += dt; g.fade = Math.min(1, t / .5); const u = clamp(t / TS, 0, n), k = Math.floor(u), f = sm(clamp((u - k) * 1.5, 0, 1)); if (fall < 0) {
+        if (k !== st && k < n) { st = k; A.at(k % 2 ? 'knock0' : 'knock1', S.x, Y0 - k * .3 - .9, S.z, { vol: .5, ref: 1.6, rate: 1.25 + (k % 3) * .1, occ: false, send: 1 }); }
+        const y = Y0 - (k + f) * .3, sw = Math.sin((k + f) * Math.PI) * .035; c.position.set(S.x + an + v[1] * sw, y, S.z + bn - v[0] * sw); const runter = clamp((Y1 + .9 - y) / .8, 0, 1); c.rotation.set(-.10 - .42 * runter + .05 * Math.sin((k + f) * Math.PI), ly + sw * 1.6, sw * .9, 'YXZ'); if (u >= n) { fall = 0; T.le.bricht(); A.at('crack0', S.x, H, S.z, { vol: 1, occ: false }); A.at('clang0', S.x, H, S.z, { vol: 1.1, occ: false }); A.play('whoosh', { vol: .7, rate: 1.1 }); p.shake = 1; }
+      } else { fall += dt; const e = clamp(fall / FALL, 0, 1), s = fall - FALL, y = s < 0 ? Y1 - (Y1 - .67) * e * e : .67 + .95 * sm(clamp((s - .5) / 1.2, 0, 1)); if (e >= 1 && !T.unten) { T.unten = true; A.play('fallen', { vol: .8 }); A.at('splash0', S.x, .1, S.z, { vol: .8 }); p.shake = 1.4; T.steam.burst({ x: S.x, y: .1, z: S.z, d: [0, 1, 0], len: 1.2, w: 1.6, a: .3, vol: 0 }, .5); } dreh = sm(clamp((s - .4) / 1.3, 0, 1)); const q = 1 - sm(clamp((s - 1.2) / .6, 0, 1)); c.position.set(S.x + an * q, y, S.z + bn * q); c.rotation.set((-.55 - .35 * Math.min(1, fall * 4)) * (1 - dreh), ly + d * dreh, .16 * Math.sin(clamp(fall / 1.7, 0, 1) * Math.PI), 'YXZ'); }
+    }; yield n * TS + FALL + AUF; g.camOv = null; g.fade = 1; g.state = 'play'; if (!g.input.locked && !g.input.touch && !g.input.lockFailed && !g.opts.manual) g.input.lock(); g.osd.show(levelKurz(3).toUpperCase(), 5); yield 1.2; g.ents.ringPhone(this.ph[0]); this.obj(); g.hint(txt('Irgendwo in den Rohren klingelt ein Telefon.'), 5); yield 9; if (!g.player.flash) g.tip('light', 5);
   }
   // Schacht mit Leiter über der Ankunft
   leiter(e, w) {
-    const S = this.S, H = w.H, f = this.faceOut(S), v = [Math.sin(f), Math.cos(f)], T = this, ry = Math.atan2(v[0], v[1]); e.add(G3.schacht(6), e.M.v, S.x, H, S.z, 0, { far: 30 }); e.add(G3.leiter(21), e.M.v, S.x + v[0] * .46, 1.35, S.z + v[1] * .46, ry, { far: 40 }); const sp = e.add(G3.sprosse(), e.M.v, S.x + v[0] * .46, 1.35, S.z + v[1] * .46, ry, { far: 30 });
+    const S = this.S, H = w.H, f = this.faceOut(S), v = [Math.sin(f), Math.cos(f)], T = this, ry = Math.atan2(v[0], v[1]); e.add(G3.schacht(6), e.M.v, S.x, H, S.z, 0, { far: 30 }); const u = H + ENDE; e.add(G3.leiter(17), e.M.v, S.x + v[0] * .46, u, S.z + v[1] * .46, ry, { far: 40 }); const sp = e.add(G3.sprosse(), e.M.v, S.x + v[0] * .46, u, S.z + v[1] * .46, ry, { far: 30 });
     const m = e.mat({ tint: [.01, .02, .02], emis: 1.6, emisCol: [.35, .9, .85], aoK: 0 }), d = new THREE.CircleGeometry(.5, 32); d.rotateX(Math.PI / 2); e.add(d, m, S.x, H + 5.95, S.z, 0, { far: 30 }); const l = e.light(S.x, H + 3.4, S.z, 4.2, [.35, .85, .8]); l.k = 0; this.le = { v, licht: l, bricht() { sp.mesh.rotation.z = -1.15; sp.mesh.position.x -= v[1] * .02; } }; if (this.stage || this.opened) this.le.bricht();
   }
   // Ventil zu: Dampf weg, Weg frei
   open(G, quiet) {
     if (!G.on) return; this.g.mp.sende('dampf', G.i); G.on = false; const g = this.g, w = this.w, A = g.audio; G.X.done = true; G.X.k = 1; G.X.l.c = [.1, 1, .25]; G.X.l.k = .4; this.opened++; g.mercy = 0; w.removeFrom('solids', G.sol); for (const c of G.cells) w.navBlock[w.id(...c)] = 0; for (const J of G.jets) J.tgt = 0; G.l.k = 0; this.obj(); if (quiet) { for (const J of G.jets) J.k = 0; return; }
-    g.run((function* (L) { A.at('heavy', G.X.x, 1, G.X.z, { vol: 1 }); A.at(A.pick('clang', 3), G.X.x, 1, G.X.z, { vol: .7 }); g.player.shake = Math.max(g.player.shake, .35); yield .6; for (let i = 0; i < 7; i++) { const q = G.lead[Math.max(0, G.lead.length - 1 - i)]; if (q) A.at(A.pick('knock', 2), q[0], 2.1, q[1], { vol: .9, ref: 3, send: .9 }); yield .16; } A.at('steam', G.x, 1, G.z, { vol: .8, ref: 5 })?.stop(1.2); g.hint(L.opened < 2 ? txt('Der Dampf ist weg. Weiter, dem Klingeln nach.') : txt('Der letzte Dampf ist weg. Das Klingeln ist jetzt nah.'), 5); g.checkpoint(); if (L.dw) L.dw.t = Math.max(L.dw.t, 12); })(this));
+    g.run((function* (L) { A.at('heavy', G.X.x, 1, G.X.z, { vol: 1 }); A.at(A.pick('clang', 3), G.X.x, 1, G.X.z, { vol: .7 }); g.player.shake = Math.max(g.player.shake, .35); yield .6; for (let i = 0; i < 7; i++) { const q = G.lead[Math.max(0, G.lead.length - 1 - i)]; if (q) A.at(A.pick('knock', 2), q[0], 2.1, q[1], { vol: .9, ref: 3, send: .9 }); yield .16; } A.at('steam', G.x, 1, G.z, { vol: .8, ref: 5 })?.stop(1.2); g.hint(L.opened < 2 ? txt('Der Dampf ist weg. Weiter, dem Klingeln nach.') : txt('Der letzte Dampf ist weg. Das Klingeln ist jetzt nah.'), 5); g.checkpoint(); if (L.dw) L.dw.t = Math.max(L.dw.t, 5); })(this));
   }
   // ---------- Druck auf den Rohren ----------
-  // Nach dem ersten Ventil entlädt sich alle halbe Minute heißer Dampf unter der Decke. Erst rast das Klopfen durch die Rohre heran, dann zischt es. Geduckt oder im Spind passiert nichts
+  // Sobald man sich umgesehen hat (30 s oder erstes Ventil), entlädt sich alle paar Sekunden heißer Dampf unter der Decke. Erst rast das Klopfen durch die Rohre heran, dann zischt es.
+  // Geduckt oder im Spind passiert nichts. Wer steht, ist nach 0,1 s verbrüht (sein Wunsch). Nur die allererste Welle warnt bloß
   druck(dt) {
-    const g = this.g, D = g.diff, p = g.player, w = this.w; if (!this.opened || this.stage !== 0) return; const W = this.dw ??= { t: 15, n: 0, ph: 0, up: 0, bt: 0 };
+    const g = this.g, D = g.diff, p = g.player, w = this.w; if (this.stage !== 0) return; if (g.state === 'play' && !g.call) this.da = (this.da || 0) + dt; if (!this.wach) return; const W = this.dw ??= { t: this.dwn ? 9 : 6, n: this.dwn || 0, ph: 0, up: 0, bt: 0 };
     if (W.ph === 0) { if (g.mp.chef && !g.call && (g.mp.an || g.state === 'play') && (W.t -= dt) <= 0) { g.mp.sende('druck', 0); this.welle(); } return; }
-    if (W.ph !== 2 || g.state !== 'play' || !D.monster) return; const o = w.own[w.id(...w.cellAt(p.x, p.z))], frei = o === 20 || p.hidden || g.call || p.floorY + p.eye < 1.22; W.s += dt; if (frei || W.s < .3) return;
+    if (W.ph !== 2 || g.state !== 'play' || !D.monster) return; const o = w.own[w.id(...w.cellAt(p.x, p.z))], frei = o === 20 || p.hidden || g.call || p.floorY + p.eye < 1.22; W.s += dt; if (frei || W.s < .2 || W.s > 2.6) return;
     W.up += dt; if ((W.bt -= dt) <= 0) { W.bt = .5; const A = g.audio; A.play('steam_burst', { vol: .6, rate: 1.1 }); if (W.up < .1) A.play('breath_fast', { vol: .7 })?.stop(1.6); g.flashW = Math.max(g.flashW, .14 * g.set.flash); g.glitch = Math.max(g.glitch, .3); p.shake = 1; g.sanity(-6); g.hint(g.input.touch ? txt('RUNTER! Tipp auf DUCK!') : txt('RUNTER! Drück C!'), 1.6); }
-    if (W.n > 1 && W.up > (D.perma ? .85 : 1.25)) g.kill('dampf');
+    if (W.n > 1 && W.up > .1) g.kill('dampf');
   }
   welle() {
-    const W = this.dw ??= { t: 0, n: 0, ph: 0, up: 0, bt: 0 }; if (W.ph) return; const g = this.g, w = this.w, p = g.player, A = g.audio, D = g.diff, T = this, hart = D.perma; W.ph = 1; W.n++; W.up = 0; W.bt = 0; W.s = 0; const dauer = hart ? 1.6 : W.n < 3 ? 2.7 : 2.1;
+    const W = this.dw ??= { t: 0, n: this.dwn || 0, ph: 0, up: 0, bt: 0 }; if (W.ph) return; const g = this.g, w = this.w, p = g.player, A = g.audio, D = g.diff, T = this, hart = D.perma; W.ph = 1; W.n++; this.dwn = W.n; W.up = 0; W.bt = 0; W.s = 0; const dauer = hart ? 1.6 : W.n < 3 ? 2.7 : 2.1;
     this.wco = g.run((function* () {
       let v = [1, 0], bd = 1e9; for (const L of w.links) for (const n of [L.A, L.B]) { const d = w.dist(n.x, n.z, p.x, p.z); if (d < bd) { bd = d; v = DV[L.wd]; } } const s = Math.random() < .5 ? 1 : -1, N = Math.round(dauer / .13); A.play('rise', { vol: .45, rate: 2.2 / dauer });
       for (let i = 0; i < N; i++) { const u = i / (N - 1), d = (1 - u) * 17 * s; A.at(i % 3 === 2 ? A.pick('clang', 3) : A.pick('knock', 2), p.x + v[0] * d, 2.4, p.z + v[1] * d, { vol: .5 + u * .9, ref: 2.4, occ: false, send: .8, rate: .95 + u * .35 }); if (i === 2 && W.n < 4) g.hint(g.input.touch ? txt('Druck auf den Rohren! Tipp auf DUCK.') : txt('Druck auf den Rohren! Drück C zum Ducken.'), dauer); if (u > .55) { p.shake = Math.max(p.shake, .15 + u * .3); if (i % 3 === 0) g.flickerBurst(.35, p.x, p.z, 11); } yield dauer / N; }
-      if (T.stage !== 0) { W.ph = 0; return; } W.ph = 2; T.decke(3.0); A.play('steam_burst', { vol: .9, rate: .8 }); A.play('rumble', { vol: .35 })?.stop(3); p.shake = Math.max(p.shake, .7); yield 2.9; W.ph = 0; W.t = (hart ? 17 : 25) + Math.random() * (hart ? 10 : 14); if (W.n === 1 && W.up < .1 && g.state === 'play') g.hint(txt('Vorbei. Das kommt wieder. Horch auf das Klopfen.'), 4);
+      if (T.stage !== 0) { W.ph = 0; return; } W.ph = 2; T.decke(3.0); A.play('steam_burst', { vol: .9, rate: .8 }); A.play('rumble', { vol: .35 })?.stop(3); p.shake = Math.max(p.shake, .7); yield 2.9; W.ph = 0; W.t = (hart ? 5.5 : 7) + Math.random() * (hart ? 3.5 : 5); if (W.n === 1 && W.up < .1 && g.state === 'play') g.hint(txt('Vorbei. Das kommt wieder. Horch auf das Klopfen.'), 4);
     })());
   }
   // Dampf aus allen Deckenrohren in der Nähe, er reicht bis auf Brusthöhe
@@ -196,14 +198,16 @@ export class Level3 extends Level0 {
   }
   saveState() { return { g: this.opened, zn: this.zn }; }
   onVanish() {} tryCode() { return false; } keep() { return true; } onTake() {} arrows() {} onNoise() {}
-  dispose() { this.steam?.clear(); this.g.slow = 1; this.vs?.stop(.1); }
+  dispose() { this.g.gfx.U.uLoch.value.set(0, 0, 0, 0); this.steam?.clear(); this.g.slow = 1; this.vs?.stop(.1); }
   // ---------- eigene Schreckmomente ----------
   // etwas krabbelt durch das Rohr über dir
   // Wände am Ende eines Gangs, vor denen nichts hängt (luege.js)
   freieWand() { return this.fw ??= this.w.nodes.filter((n) => !n.hall && n !== this.S).flatMap((n) => this.freeDirs(n).map((d) => this.nodeWall(n, d))); }
-  // Nach dem ersten Ventil heißt Klopfen nur noch: ducken. Falsches Klopfen gibt es dann nicht mehr
-  knock() { return this.opened ? false : Director.prototype.knock.call(this.dir); }
-  crawl() { if (this.opened) return false; const g = this.g, w = this.w, p = g.player, A = g.audio; let n = null, bd = 9; for (const q of w.nodes) { const d = w.dist(q.x, q.z, p.x, p.z); if (d < bd && q.comp === (this.comp() || q.comp)) { bd = d; n = q; } } if (!n || !n.L.length) return false; const L = n.L[Math.floor(Math.random() * n.L.length)], v = DV[L.wd], a = L.A === n ? -1 : 1, T = this; g.run((function* () { for (let i = -7; i <= 9; i++) { const x = w.wrap(p.x + v[0] * i * 1.1 * a), z = w.wrap(p.z + v[1] * i * 1.1 * a), k = 1 - Math.abs(i) / 11; A.at(Math.random() < .3 ? A.pick('clang', 3) : A.pick('knock', 2), x, 2.5, z, { vol: .4 + k * .9, ref: 1.8, occ: false, send: .9, rate: 1.1 + Math.random() * .3 }); if (Math.abs(i) < 2) { p.shake = Math.max(p.shake, .35); if (i === 0) T.steam.burst({ x: p.x, y: 2.5, z: p.z, d: [0, -1, 0], len: 1.1, w: .7, a: .25, vol: 0, rise: 0 }, .8); } yield .13 + Math.random() * .08; } })()); g.sanity(-2); return true; }
+  // Ab hier leben die Rohre: Dampf und Kratzen
+  get wach() { return this.opened > 0 || (this.da || 0) > 30; }
+  // Klopfen heißt hier nur: ducken. Falsches Klopfen gibt es dann nicht mehr
+  knock() { return this.wach ? false : Director.prototype.knock.call(this.dir); }
+  crawl() { if (this.wach) return false; const g = this.g, w = this.w, p = g.player, A = g.audio; let n = null, bd = 9; for (const q of w.nodes) { const d = w.dist(q.x, q.z, p.x, p.z); if (d < bd && q.comp === (this.comp() || q.comp)) { bd = d; n = q; } } if (!n || !n.L.length) return false; const L = n.L[Math.floor(Math.random() * n.L.length)], v = DV[L.wd], a = L.A === n ? -1 : 1, T = this; g.run((function* () { for (let i = -7; i <= 9; i++) { const x = w.wrap(p.x + v[0] * i * 1.1 * a), z = w.wrap(p.z + v[1] * i * 1.1 * a), k = 1 - Math.abs(i) / 11; A.at(Math.random() < .3 ? A.pick('clang', 3) : A.pick('knock', 2), x, 2.5, z, { vol: .4 + k * .9, ref: 1.8, occ: false, send: .9, rate: 1.1 + Math.random() * .3 }); if (Math.abs(i) < 2) { p.shake = Math.max(p.shake, .35); if (i === 0) T.steam.burst({ x: p.x, y: 2.5, z: p.z, d: [0, -1, 0], len: 1.1, w: .7, a: .25, vol: 0, rise: 0 }, .8); } yield .13 + Math.random() * .08; } })()); g.sanity(-2); return true; }
   burst() { const g = this.g, w = this.w, p = g.player, fx = -Math.sin(p.yaw), fz = -Math.cos(p.yaw); for (let i = 0; i < 12; i++) { const a = p.yaw + (Math.random() - .5) * 1.6, sx = -Math.sin(a), sz = -Math.cos(a), d = g.field.rayDist(p.x, p.z, sx, sz, 5); if (d < 1.2 || d > 4.2) continue; const x = w.wrap(p.x + sx * d), z = w.wrap(p.z + sz * d); this.steam.burst({ x, y: 1.1 + Math.random(), z, d: [-sx, .2, -sz], len: 1.5, w: .55, sp: 1.5, a: .5, vol: 1.2 }, 1.5); p.shake = Math.max(p.shake, .3); return true; } return false; }
   comp() { const p = this.g.player, w = this.w, o = w.own[w.id(...w.cellAt(p.x, p.z))]; return o >= 1 && o <= 3 ? o : 0; }
 

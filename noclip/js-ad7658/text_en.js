@@ -61,13 +61,14 @@ export const TODE = {
   jagd: 'Running is not enough. Close doors, get around a corner, into a locker.', tunnel: 'Jump over the beds, slide under everything else, slam the doors.',
   dampf: 'If you hear knocking in the pipes, crouch right away. The steam comes from above.', figur: 'They only come when you look away. Close the shutter, or stare until they are gone.',
   rohr: 'Scratching in the pipe: keep walking. Knocking: crouch.', smiler: 'Teeth in the dark: light off, keep looking, back away slowly.', tor: 'Back to the gate, eyes on the hall. The one you look at stands still.', diver: 'It feels waves. Dive, or throw a bottle into the pool.',
+  deckel: 'Once you are in the hole, pull the lid shut right away. Then it can\'t follow.',
   griff: 'You can break free three times, and then no more. Get out of the water before it comes back.', land: 'It follows you onto dry land. Run for the drain, a bottle distracts it.',
 };
 export const URSACHE = {
   aufzug: 'Bacteria beat you to the elevator.', gesehen: 'Bacteria saw you get into the locker.', atem: 'Bacteria heard you breathing in the locker.',
   luft: 'You ran out of breath. Bacteria did not.', licht: 'Bacteria saw your flashlight.', jagd: 'Bacteria caught up with you.', tunnel: 'The horde caught up with you.',
   dampf: 'You stayed standing in the steam.', rohr: 'Something from the pipe took you.', figur: 'Someone from the windows took you.', smiler: 'A Smiler took you.', tor: 'A Smiler took you at the gate.',
-  diver: 'Something in the water pulled you under.', griff: 'Something in the water did not let go again.', land: 'It followed you out of the water.',
+  deckel: 'The lid was still open.', diver: 'Something in the water pulled you under.', griff: 'Something in the water did not let go again.', land: 'It followed you out of the water.',
 };
 export const VERSUCH = ['The tape rewinds. You don\'t.', 'You have been here before.', 'It remembers how you run.', 'What was open is shut now. What was shut is open.', 'The voice on the phone saw this coming.'];
 export const STICKER = {

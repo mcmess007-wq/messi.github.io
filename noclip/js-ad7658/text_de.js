@@ -63,6 +63,7 @@ export const TODE = {
   jagd: 'Rennen allein reicht nicht. Türen zu, um die Ecke, in einen Spind.', tunnel: 'Über die Betten springen, unter allem anderen durchrutschen, Türen zuschlagen.',
   dampf: 'Klopft es in den Rohren, sofort ducken. Der Dampf kommt von oben.', figur: 'Sie kommen nur, wenn du wegschaust. Rollladen zu, oder anschauen, bis sie weg sind.',
   rohr: 'Kratzt es im Rohr, lauf weiter. Klopft es, duck dich.', smiler: 'Zähne im Dunkeln: Licht aus, hinschauen, langsam rückwärts.', tor: 'Rücken zum Tor, Blick in die Halle. Wen du ansiehst, der bleibt stehen.', diver: 'Es spürt Wellen. Tauch, oder wirf eine Flasche ins Becken.',
+  deckel: 'Unten im Loch sofort den Deckel zuziehen, dann kommt es nicht hinterher.',
   griff: 'Dreimal kommst du los, danach nicht mehr. Raus aus dem Wasser, bevor es wiederkommt.', land: 'Es kommt dir an Land hinterher. Lauf zum Abfluss, eine Flasche lenkt es ab.',
 };
 // Woran man gestorben ist, für den Endbildschirm im Albtraum
@@ -70,7 +71,7 @@ export const URSACHE = {
   aufzug: 'Bacteria war schneller am Aufzug.', gesehen: 'Bacteria hat gesehen, wie du in den Spind bist.', atem: 'Bacteria hat dich im Spind atmen gehört.',
   luft: 'Dir ist die Luft ausgegangen, Bacteria nicht.', licht: 'Bacteria hat deine Lampe gesehen.', jagd: 'Bacteria hat dich eingeholt.', tunnel: 'Die Meute hat dich eingeholt.',
   dampf: 'Du bist im Dampf stehen geblieben.', rohr: 'Etwas aus dem Rohr hat dich geholt.', figur: 'Jemand aus den Fenstern hat dich geholt.', smiler: 'Ein Smiler hat dich geholt.', tor: 'Ein Smiler hat dich am Tor geholt.',
-  diver: 'Etwas im Wasser hat dich nach unten gezogen.', griff: 'Etwas im Wasser hat dich nicht mehr losgelassen.', land: 'Es ist dir aus dem Wasser gefolgt.',
+  deckel: 'Der Deckel war noch offen.', diver: 'Etwas im Wasser hat dich nach unten gezogen.', griff: 'Etwas im Wasser hat dich nicht mehr losgelassen.', land: 'Es ist dir aus dem Wasser gefolgt.',
 };
 export const VERSUCH = ['Das Band spult zurück. Du nicht.', 'Du warst schon mal hier.', 'Es merkt sich, wie du läufst.', 'Was offen war, ist jetzt zu. Was zu war, ist jetzt offen.', 'Die Stimme am Telefon hat das kommen sehen.'];
 // Sammelsticker: Name, wie man ihn bekommt
