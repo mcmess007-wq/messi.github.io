@@ -12,7 +12,7 @@ export function makeUniforms() {
   const U = { uS: v(100), uH: v(2.8), uSdf: v(null), uLights: v(null), uNL: v(28), uLHalf: v(new THREE.Vector2(.3, .6)), uHF: v(new V4()),
     uPanelL: v(7.5), uCam: v(new V3()), uLightTint: v(new V3(1, .97, .86)), uBounceTint: v(new V3(1, .82, .42)), uFogTint: v(new V3(1, .9, .6)), uFog: v(.012), uFogBase: v(0), uTime: v(0),
     uPL: v([...Array(6)].map(() => new V4())), uPLc: v([...Array(6)].map(() => new V3())),
-    uFlPos: v(new V3()), uFlDir: v(new V3(0, 0, -1)), uFl: v(new V4(0, .95, .82, 1)),
+    uFlPos: v(new V3()), uStrahl: v(1), uFlDir: v(new V3(0, 0, -1)), uFl: v(new V4(0, .95, .82, 1)),
     uBlob: v([...Array(4)].map(() => new V4())), uMacro: v(WHITE), uMold: v([...Array(4)].map(() => new V4())), uDecay: v(.5), uWrong: v(0),
     uPool: v(px(0, 0, 0)), uPoolN: v(0), uPoolD: v(0), uWaterY: v(-99), uLoch: v(new V4()), uHof: v(new V4(1, 1, 0, 0)), uRound: v(0), uWatAbs: v(new V3(.60, .105, .080)), uWatCol: v(new V3(.008, .150, .172)), uTileA: v(new V3(.80, .87, .85)), uRip: v([...Array(10)].map(() => new V4())) };
   for (let i = 0; i < 6; i++) U['uV' + i] = v(null);

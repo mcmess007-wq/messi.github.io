@@ -25,14 +25,20 @@ export class Steam {
   constructor(g) { this.g = g; this.L = []; this.free = []; }
   // {x,y,z, d:[dx,dy,dz], len, w, k (Ziel 0..1), sp, rise, a, vol, snd}
   add(o) {
-    const g = this.g, m = this.mk(); const d = new V(...o.d).normalize(), U = m.uniforms; U.uO.value.set(o.x, o.y, o.z); U.uD.value.copy(d); U.uLen.value = o.len || 1.6; U.uW.value = o.w || .5; U.uSp.value = o.sp || .8; U.uRise.value = o.rise ?? .4; U.uA.value = o.a ?? .42; const J = { ...o, m, k: 0, tgt: o.k ?? 1, sp0: o.sp || .8, far: o.far || 26 };
-    J.o = new THREE.Mesh(geo(), m); J.o.frustumCulled = false; J.o.renderOrder = 22; J.o.visible = false; g.ents.group.add(J.o); this.L.push(J); return J;
+    const g = this.g, alt = this.free.pop(), m = alt?.m || this.mk(); const d = new V(...o.d).normalize(), U = m.uniforms; U.uO.value.set(o.x, o.y, o.z); U.uD.value.copy(d); U.uLen.value = o.len || 1.6; U.uW.value = o.w || .5; U.uSp.value = o.sp || .8; U.uRise.value = o.rise ?? .4; U.uA.value = o.a ?? .42; const J = { ...o, m, k: 0, tgt: o.k ?? 1, sp0: o.sp || .8, far: o.far || 26 };
+    U.uK.value = 0; J.o = alt?.o || new THREE.Mesh(geo(), m); J.o.frustumCulled = false; J.o.renderOrder = 22; J.o.visible = false; g.ents.group.add(J.o); this.L.push(J); return J;
   }
   mk() { const m = this.g.gfx.mats.raw(VS, FS, { uO: { value: new V() }, uD: { value: new V() }, uK: { value: 0 }, uLen: { value: 1 }, uW: { value: .5 }, uSp: { value: 1 }, uRise: { value: 0 }, uA: { value: .4 } }, {}, { transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor }); this.g.ents.own.push(m); return m; }
   // kurzer Stoß, danach verschwindet der Strahl
   burst(o, t = 2) { const J = this.add(o); J.life = t; if (o.vol !== 0) this.g.audio.at('steam_burst', o.x, o.y, o.z, { vol: o.vol ?? 1.1, ref: 2.6, send: .8, rate: .92 + Math.random() * .16 }); return J; }
-  drop(J) { J.snd?.stop(.2); this.g.ents.group.remove(J.o); const i = this.L.indexOf(J); if (i >= 0) this.L.splice(i, 1); }
+  drop(J) { J.snd?.stop(.2); this.g.ents.group.remove(J.o); const i = this.L.indexOf(J); if (i >= 0) { this.L.splice(i, 1); this.free.push({ o: J.o, m: J.m }); } }
   clear() { for (const J of [...this.L]) this.drop(J); }
+  // Flimmernde Luft: bis zu vier nahe Strahlen im Blick als Kreise auf dem Bild. Nur wenn keine Wand dazwischen ist
+  hitze(H, c) {
+    const g = this.g, w = g.world, v = this._v ||= new V(), p = c.position, x = w.wrap(p.x), z = w.wrap(p.z), tv = Math.tan(c.fov * Math.PI / 360) * 2; let n = 0;
+    for (const J of this.L) { if (n > 3) break; if (!J.o.visible || J.k < .05) continue; const U = J.m.uniforms, l = U.uLen.value * .5; v.copy(U.uO.value).addScaledVector(U.uD.value, l); const dx = v.x - p.x, dz = v.z - p.z, d = v.distanceTo(p); if (d > 11 || d < .5) continue; v.y += .15; v.project(c); if (v.z > 1 || Math.abs(v.x) > 1.5 || Math.abs(v.y) > 1.5 || !g.field.clear2D(x, z, dx * .92, dz * .92, .02)) continue; H[n++].set(v.x * .5 + .5, v.y * .5 + .5, (l + U.uW.value * .8) / (d * tv), J.k * Math.min(1, (11 - d) / 4)); }
+    for (; n < 4; n++) H[n].w = 0;
+  }
   update(dt) {
     const g = this.g, w = g.world, c = g.gfx.camera.position; for (const J of [...this.L]) { if (J.life !== undefined) { J.life -= dt; if (J.life <= 0) J.tgt = 0; if (J.life <= 0 && J.k < .01) { this.drop(J); continue; } } J.k += (J.tgt - J.k) * Math.min(1, dt * (J.tgt > J.k ? 7 : 2.2)); const d = w.dist(c.x, c.z, J.x, J.z); J.o.visible = J.k > .004 && d < J.far; const U = J.m.uniforms; U.uK.value = J.k; U.uO.value.x = w.near(J.x, c.x); U.uO.value.z = w.near(J.z, c.z);
       if (J.loop) { if (!J.snd?.live && g.state !== 'dead' && d < 20 && J.tgt > .02 && g.audio.ctx) J.snd = g.audio.at('steam', J.x, J.y, J.z, { vol: 0, loop: true, ref: 1.8, send: .5 }); J.snd?.set({ vol: J.k * J.loop }); if (J.snd && (d > 26 || J.k < .01)) { J.snd.stop(.3); J.snd = null; } } }

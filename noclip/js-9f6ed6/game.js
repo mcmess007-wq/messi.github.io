@@ -26,7 +26,7 @@ export const DIFF = {
   normal: { get name() { return txt('Normal'); }, monster: true, hear: 1, see: 1, search: 17, wind: 1, chase: 4.2, drain: 1 },
   hard: { get name() { return txt('Albtraum'); }, monster: true, hear: 1.3, see: 1.4, search: 26, wind: .7, chase: 4.75, drain: 1.5, perma: true },
 };
-const SET = { q: 'high', tape: 1, bright: 1, fov: 74, bob: 1, shake: 1, sens: 1, inv: false, vol: .9, music: .8, subs: true, flash: 1, osd: true, lang: 'en' };
+const SET = { q: 'high', tape: 1, bright: 1, fov: 74, bob: 1, shake: 1, sens: 1, inv: false, vol: .9, music: .8, subs: true, flash: 1, osd: true, mb: true, lang: 'en' };
 const KEY = 'noclip-v1';
 
 export class Game {
@@ -319,7 +319,13 @@ export class Game {
     const lo = this.lowS || 0; T.uAmt.value = Math.min(1.25, k); T.uKlar.value = this.state === 'menu' ? 1 : 0; T.uNoise.value = k * (1 + n * .9 + lo * .6); T.uTrack.value = k * (this.state === 'menu' ? .18 : 1 + n * 2 + lo) + (this.osdMode === 'play' && this.state !== 'menu' ? 3 : 0); T.uGlitch.value = clamp((this.glitch + (this.gl2 || 0)) * (.35 + .65 * Math.min(1, k + .3)), 0, 1);
     C.uExp.value = this.gfx.baseExp * s.bright * (this.expK ?? 1) * (this.state === 'menu' ? this.level.licht : 1); C.uFade.value = this.fade; this.flashW = Math.max(0, this.flashW - dt * 2); C.uFlash.value = this.flashW; C.uSat.value = (this.level?.theme.sat ?? 1) * (1 - lo * .35); C.uCA.value = .010 + n * .02 + lo * .012; C.uDist.value = .16 * Math.min(1, .3 + k * .7) * (this.state === 'menu' && this.gfx.cw < this.gfx.ch ? .4 : 1);
     { const q = this.level?.sm?.side, U = T.uSide.value, e = Math.min(1, dt * 8), a = q && this.state === 'play' ? q : [0, 0, 0]; U.x += (a[0] - U.x) * e; U.y += (a[1] - U.y) * e; U.z += (a[2] - U.z) * e; } // Rauschen am Bildrand: Da steht einer
-    this.flicker = h.active ? n : 0;
+    this.flicker = h.active ? n : 0; this.linse(dt, C);
+  }
+  // Bewegungsunschärfe aus der Drehung seit dem letzten Bild und flimmernde Hitze am Dampf. Auf Niedrig beides aus
+  linse(dt, C) {
+    const c = this.gfx.camera, r = c.rotation, a = this._bw ||= { y: r.y, x: r.x }, low = this.gfx.q.lowq, live = this.state === 'play' || this.state === 'cut'; let dy = r.y - a.y; dy -= Math.PI * 2 * Math.round(dy / (Math.PI * 2)); const dx = r.x - a.x; a.y = r.y; a.x = r.x; const B = C.uBew.value; C.uAsp.value = c.aspect;
+    if (low || !this.set.mb || !live || this.gfx.post.fresh || Math.abs(dy) > .6 || Math.abs(dx) > .6) B.set(0, 0, 0); else { const tv = 2 * Math.tan(c.fov * Math.PI / 360), k = .0085 / Math.max(dt, .004), m = (v) => clamp(v, -.035, .035); B.set(m(dy * k / (tv * c.aspect)), m(-dx * k / tv), this.player.run ? .030 * clamp((this.player.speed - 2.6) / 1.8, 0, 1) : 0); }
+    const H = C.uHitze.value, s = this.level?.steam; if (s && !low && live) s.hitze(H, c); else for (const q of H) q.w = 0;
   }
   view(dt) { // Hörer in der Hand
     const m = this.hsM; if (!m) return; this.hsT = clamp(this.hsT + (this.hsOn ? dt * 3 : -dt * 4), 0, 1); m.visible = this.hsT > 0; if (!m.visible) return; const c = this.gfx.camera, e = sm(this.hsT), q = this._q = this._q || new THREE.Object3D(); m.quaternion.copy(c.quaternion); const v = new V(-.165 - (1 - e) * .1, -.085 - (1 - e) * .25 + Math.sin(this.t * 1.1) * .002, -.205).applyQuaternion(c.quaternion); m.position.copy(c.position).add(v); m.rotateZ(1.32); m.rotateY(.55); m.rotateX(-.4); m.scale.setScalar(1.0);

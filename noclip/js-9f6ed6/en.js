@@ -1,6 +1,7 @@
 // Englisch für alle kurzen Texte. Schlüssel ist der deutsche Satz, {0} {1} … sind eingesetzte Werte.
 export const WORDS = {
   'Wegweiser': 'Directory', 'Vordruck 0-{0}': 'Form 0-{0}', 'Zutreffendes bitte ankreuzen.': 'Please tick what applies.', 'Bild': 'Picture', 'Ton': 'Sound', 'Teilen': 'Share', 'Link kopieren': 'Copy link', 'Link kopiert': 'Link copied',
+  'Bewegungsunschärfe': 'Motion blur',
   // Multiplayer
   '{0} ist dazugekommen.': '{0} joined.',
   '{0} ist weg.': '{0} left.',
@@ -160,9 +161,9 @@ export const WORDS = {
   'Am Ende des Tunnels ist noch ein Tor.': 'There is another gate at the end of the tunnel.',
   // Innenhof, Ebene ! und Druck im Rohrtunnel
   'Druck auf den Rohren! Drück C zum Ducken.': 'Pressure in the pipes! Press C to crouch.', 'Druck auf den Rohren! Tipp auf DUCK.': 'Pressure in the pipes! Tap CROUCH.', 'RUNTER! Drück C!': 'GET DOWN! Press C!', 'RUNTER! Tipp auf DUCK!': 'GET DOWN! Tap CROUCH!', 'Vorbei. Das kommt wieder. Horch auf das Klopfen.': 'It is over. It will come back. Listen for the knocking.',
-  'Geh durch die Stahltür.': 'Go through the steel door.', 'Hör dir an, was die Stimme sagt.': 'Listen to what the voice has to say.', 'NIMM: übers Bett springen!': 'USE: jump over the bed!', 
-  'Drüberspringen': 'Jump over', 'Geh den Flur entlang.': 'Walk down the corridor.', 'Lauf. Dem roten Strich nach.': 'Run. Follow the red line.', 'LAUF! Dem roten Strich nach.': 'RUN! Follow the red line.', 'Das Tor hält sie auf. Weiter!': 'The shutter is holding them back. Go!',
-  'LEERTASTE oder E: übers Bett springen!': 'SPACE or E: jump over the bed!', 'DUCK beim Rennen: drunter durchrutschen!': 'CROUCH while running: slide under it!', 'C beim Rennen: drunter durchrutschen!': 'C while running: slide under it!', 'Das Tor geht zu! DUCK!': 'The shutter is closing! CROUCH!', 'Das Tor geht zu! Drück C!': 'The shutter is closing! Press C!',
+  'Geh durch die Stahltür.': 'Go through the steel door.', 'Hör dir an, was die Stimme sagt.': 'Listen to what the voice has to say.', 
+  'Drüberspringen': 'Jump over', 'Warte, bis die Tür aufgeht.': 'Wait for the door to open.', 'NIMM: drüberspringen!': 'USE: jump over!', 'LEERTASTE oder E: drüberspringen!': 'SPACE or E: jump over!', 'Lauf. Dem roten Strich nach.': 'Run. Follow the red line.', 'LAUF! Dem roten Strich nach.': 'RUN! Follow the red line.', 'Das Tor hält sie auf. Weiter!': 'The shutter is holding them back. Go!',
+  'DUCK beim Rennen: drunter durchrutschen!': 'CROUCH while running: slide under it!', 'C beim Rennen: drunter durchrutschen!': 'C while running: slide under it!', 'Das Tor geht zu! DUCK!': 'The shutter is closing! CROUCH!', 'Das Tor geht zu! Drück C!': 'The shutter is closing! Press C!',
   'Gleich geht es wieder los.': 'It is about to start again.', 'Gleich geht es wieder los. Mach dich bereit.': 'It is about to start again. Get ready.', 'Innenhof': 'Courtyard', 
   'EINFAHRT': 'WAY IN', 'Einsteigen': 'Climb in', 'Rollladen hoch': 'Raise the shutter', 'Rollladen runter': 'Lower the shutter', 'Endlich draußen.': 'Outside at last.',
   'Geh zum Telefon in der Mitte.': 'Go to the phone in the middle.', 'Such das Fenster, in dem du dich selbst siehst. Mach die Rollläden auf.': 'Find the window where you see yourself. Raise the shutters.', 'Steig durch das Fenster, in dem du dich siehst.': 'Climb through the window where you see yourself.', 'Zugemauert.': 'Bricked up.', 'Da kommst du her.': 'That is where you came from.',

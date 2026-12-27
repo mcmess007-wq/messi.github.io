@@ -147,13 +147,14 @@ export class LightField {
     const xs = x0 + w <= V ? [[x0, w]] : [[x0, V - x0], [0, x0 + w - V]], zs = z0 + w <= V ? [[z0, w]] : [[z0, V - z0], [0, z0 + w - V]];
     const o = []; for (const a of xs) for (const b of zs) o.push([a[0], b[0], a[1], b[1]]); return o;
   }
-  update(cx, cz, dt, rad = 26, bounce = true) {
+  // halb: Rückstrahllicht in zwei Hälften auf zwei Bilder verteilt (time slicing). Das direkte Licht bleibt in jedem Bild frisch, sonst sähe man es beim Flackern
+  update(cx, cz, dt, rad = 26, bounce = true, halb = false) {
     this.lightTex.needsUpdate = true;
     const rc = this._rects(cx, cz, rad);
     if (bounce) {
       this.phase = (this.phase + .6180339) % 1; this.bouncePass.u.uPhase.value = this.phase;
-      this.bouncePass.blend = Math.min(1, 1 - Math.exp(-dt * 11));
-      for (const q of rc) this.bouncePass.render(this.r, this.bounce, q);
+      this.bouncePass.blend = Math.min(1, 1 - Math.exp(-dt * (halb ? 22 : 11))); const hz = this.hz = !this.hz;
+      for (const q of rc) { const h = q[3] >> 1, t = !halb ? q : hz ? [q[0], q[1], q[2], h] : [q[0], q[1] + h, q[2], q[3] - h]; if (t[3] > 0) this.bouncePass.render(this.r, this.bounce, t); }
     }
     for (const q of rc) this.direct.render(this.r, this.total, q);
     this.r.setRenderTarget(null);

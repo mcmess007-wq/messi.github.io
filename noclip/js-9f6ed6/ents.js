@@ -3,12 +3,14 @@ import * as THREE from '../lib/three.module.min.js';
 import { P, canvasTex, SCREEN_F, VERT } from './props.js';
 import { Kit, lin } from './kit.js';
 import { W } from './world.js';
+import { Sicht } from './sicht.js';
 import { txt } from './text.js';
+import { VERT as VERT_W } from './materials.js';
 const V = THREE.Vector3;
 const near2 = (a) => a - Math.PI * 2 * Math.round(a / (Math.PI * 2));
 
 export class Ents {
-  constructor(g) { this.g = g; this.group = new THREE.Group(); g.gfx.scene.add(this.group); this.reset(); }
+  constructor(g) { this.g = g; this.group = new THREE.Group(); g.gfx.scene.add(this.group); this.sicht = new Sicht(); this.reset(); }
   reset() {
     for (const m of this.group.children.slice()) this.group.remove(m); for (const m of this.own || []) m.dispose?.(); this.own = [];
     this.things = []; this.acts = []; this.doors = []; this.phones = []; this.lockers = []; this.notes = []; this.tvs = []; this.fly = []; this.puffs = []; this.tick = []; this.pls = []; this.many = []; this.picks = []; this.ck = null; this.keypad = null; this.lift = null; this.inst = {};
@@ -23,9 +25,15 @@ export class Ents {
   instanced(geo, mat, L) { if (!L.length) return null; const im = new THREE.InstancedMesh(geo, mat, L.length), q = new THREE.Object3D(); L.forEach((p, i) => { q.position.set(p.x, p.y || 0, p.z); q.rotation.set(p.rx || 0, p.ry || 0, p.rz || 0, 'YXZ'); q.scale.setScalar(p.s || 1); q.updateMatrix(); im.setMatrixAt(i, q.matrix); }); im.frustumCulled = false; im.renderOrder = 2; this.group.add(im); if (L.length > 3) { geo.computeBoundingSphere(); const b = geo.boundingSphere; this.many.push({ im, m: im.instanceMatrix.array.slice(), p: L.flatMap((p) => [p.x, p.z]), r: (b.center.length() + b.radius) * Math.max(...L.map((p) => p.s || 1)) + .6 }); } return im; }
   // Von den vielen gleichen Teilen nur die zeichnen, die im Blickfeld liegen
   cull(c) {
-    const w = this.g.world, e = c.matrixWorld.elements, x = e[12], z = e[14], up = Math.abs(e[9]), l = Math.hypot(e[8], e[10]) || 1e-4, fx = -e[8] / l, fz = -e[10] / l, tv = Math.tan(c.fov * Math.PI / 360), q = l - tv * up, H = q < .05 ? Math.PI : Math.min(Math.PI, Math.atan2(tv * c.aspect, q) + .16), k = this.ck;
-    if (k && k.c === c && Math.abs(k.H - H) < .04 && k.fx * fx + k.fz * fz > .9985 && Math.hypot(x - k.x, z - k.z) < .4) return; this.ck = { c, x, z, fx, fz, H }; const ch = Math.cos(H), sh = Math.sin(H), all = H > 3.1;
-    for (const { im, m, p, r } of this.many) { const a = im.instanceMatrix.array; let n = 0; for (let i = 0; i < p.length; i += 2) { const dx = w.d(x, p[i]), dz = w.d(z, p[i + 1]); if (!all && Math.abs(dx * fz - dz * fx) * ch - (dx * fx + dz * fz) * sh > r) continue; const o = i * 8, t = n * 16; for (let j = 0; j < 16; j++) a[t + j] = m[o + j]; n++; } im.count = n; im.instanceMatrix.needsUpdate = true; }
+    const w = this.g.world, e = c.matrixWorld.elements, x = e[12], z = e[14], up = Math.abs(e[9]), l = Math.hypot(e[8], e[10]) || 1e-4, fx = -e[8] / l, fz = -e[10] / l, tv = Math.tan(c.fov * Math.PI / 360), q = l - tv * up, H = q < .05 ? Math.PI : Math.min(Math.PI, Math.atan2(tv * c.aspect, q) + .16), k = this.ck, s = this.verdeckt(c, x, z);
+    if (k && k.c === c && k.v === s.v && Math.abs(k.H - H) < .04 && k.fx * fx + k.fz * fz > .9985 && Math.hypot(x - k.x, z - k.z) < .4) return; this.ck = { c, x, z, fx, fz, H, v: s.v }; const ch = Math.cos(H), sh = Math.sin(H), all = H > 3.1;
+    for (const { im, m, p, r } of this.many) { const a = im.instanceMatrix.array; let n = 0; for (let i = 0; i < p.length; i += 2) { const dx = w.d(x, p[i]), dz = w.d(z, p[i + 1]); if (!all && Math.abs(dx * fz - dz * fx) * ch - (dx * fx + dz * fz) * sh > r) continue; if (!s.da(p[i], p[i + 1], r - .6)) continue; const o = i * 8, t = n * 16; for (let j = 0; j < 16; j++) a[t + j] = m[o + j]; n++; } im.count = n; if (n) { im.instanceMatrix.clearUpdateRanges(); im.instanceMatrix.addUpdateRange(0, n * 16); im.instanceMatrix.needsUpdate = true; } }
+  }
+  // Was ganz hinter Wänden liegt, gar nicht erst zeichnen: Wandstücke und einzelne Dinge. Im Innenhof (Fenster, offene Wände) bleibt alles an
+  verdeckt(c, x, z) {
+    const g = this.g, w = g.world, s = this.sicht; s.neu(w, g.field, x, c.matrixWorld.elements[13], z, g.gfx.theme?.wall.t === 4 || this.ohneV); for (const [k, m] of w.chunks) m.visible = s.stueck(k);
+    for (const e of this.things) { const m = e.mesh; if (!m.visible || !m.isMesh || m.isSkinnedMesh || m.children.length || m.material.vertexShader !== VERT_W) continue; if (e.sv !== s.v || e.sx !== e.x || e.sz !== e.z) { if (e.sr === undefined || e.sg !== m.geometry) { const q = m.geometry; if (!q.boundingSphere) q.computeBoundingSphere(); const b = q.boundingSphere, k = Math.max(m.scale.x, m.scale.y, m.scale.z); e.sg = q; e.sr = (b.center.length() + b.radius) * k + .05; } e.sv = s.v; e.sx = e.x; e.sz = e.z; e.so = s.da(e.x, e.z, e.sr); } if (!e.so) m.visible = false; }
+    return s;
   }
   act(o) { const a = Object.defineProperties({ r: .3, reach: 1.9, label: '', on: () => true }, Object.getOwnPropertyDescriptors(o)); // Beschriftungen mit get bleiben lebendig
     this.acts.push(a); return a; }

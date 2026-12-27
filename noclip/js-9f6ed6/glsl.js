@@ -120,7 +120,7 @@ uniform vec3 uCam, uLightTint, uBounceTint, uFogTint; uniform float uFog, uTime,
 #endif
 uniform vec4 uPL[NPL]; uniform vec3 uPLc[NPL];
 uniform vec3 uFlPos,uFlDir; uniform vec4 uFl; // Stärke, cos innen, cos außen, Flackern
-uniform vec4 uBlob[4];
+uniform vec4 uBlob[4]; uniform float uStrahl;
 uniform sampler2D uMacro;
 // Schwimmbad: Beckenmaske je Zelle, Wasserspiegel, Beckentiefe
 uniform sampler2D uPool; uniform float uPoolN,uPoolD,uWaterY,uRound; uniform vec3 uWatAbs,uWatCol,uTileA;
@@ -215,7 +215,12 @@ vec3 fog(vec3 c, vec3 P){
   float d=length(P-uCam); float a=1.-exp(-d*uFog);
   vec2 q=mix(uCam.xz,P.xz,.72)/uS; vec4 w=vec4(0.,.5,.5,0.);
   float e=.5*(dot(textureLod(uV4,q,0.),w)+dot(textureLod(uV5,q,0.),w));
-  return mix(c,eCol(e)*uFogTint+uFogTint*uFogBase,a);
+  c=mix(c,eCol(e)*uFogTint+uFogTint*uFogBase,a);
+  // volumetric light: Staub im Kegel der Taschenlampe, vier Schritte entlang des Blicks. Auf Niedrig aus
+  if(uStrahl>.5&&uFl.x>.001){ vec3 R=(P-uCam)/max(d,.01); float M=min(d,8.), j=hash12(P.xz*91.7+P.y*37.3+fract(uTime)*17.), s=0., ao=acos(uFl.z);
+    for(int i=0;i<4;i++){ float u=(float(i)+j)*.25, t=M*u*u; vec3 X=uCam+R*t, l=X-uFlPos; float q=length(l); float x=acos(clamp(dot(l/max(q,.01),uFlDir),-1.,1.))/ao; if(x>1.) continue; float w=textureLod(uMacro,X.xz*.11+vec2(uTime*.013,X.y*.17-uTime*.021),0.).r; s+=(exp(-x*x*7.)+.22*smoothstep(1.,.3,x))/(.8+q*q*.32)*u*(.35+1.3*w); }
+    c+=vec3(1.,.955,.86)*uFl.x*s*M*.5*(.010+uFog*.55); }
+  return c;
 }
 // Spiegelbild von Wänden, Decke und Lampen: Strahl durch das Abstandsfeld
 vec3 mirror(vec3 P, vec3 R, float rough){

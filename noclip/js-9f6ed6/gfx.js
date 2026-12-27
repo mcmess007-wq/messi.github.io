@@ -28,7 +28,7 @@ export class Gfx {
     this.scene = new THREE.Scene(); this.scene.matrixWorldAutoUpdate = true; this.camera = new THREE.PerspectiveCamera(74, 16 / 9, .04, 70); this.scene.add(this.camera);
     this.setQuality(quality); this.scale = 1; this.frame = 0;
   }
-  setQuality(q) { this.qn = q; this.q = QUALITY[q] || QUALITY.high; this.mats.low = !!this.q.lowq; }
+  setQuality(q) { this.qn = q; this.q = QUALITY[q] || QUALITY.high; this.mats.low = !!this.q.lowq; this.U.uStrahl.value = this.q.lowq ? 0 : 1; }
   async loadTextures(names, onStep) {
     const an = Math.min(8, this.r.capabilities.getMaxAnisotropy()); let n = 0;
     await Promise.all(names.map((k) => new Promise((ok, bad) => { const file = k === 'macro' ? 'macro.png' : k + '.jpg';
@@ -60,7 +60,7 @@ export class Gfx {
   render(dt, t) {
     const c = this.camera, U = this.U; c.updateMatrixWorld(); U.uCam.value.setFromMatrixPosition(c.matrixWorld); U.uTime.value = t; const C = this.post.cam.mat.uniforms; C.uTime.value = t;
     this.frame++; this.world.place(U.uCam.value); this.cull?.(c);
-    if (this.frame % this.q.every === 0 || this.force) this.field.update(this.world.wrap(U.uCam.value.x), this.world.wrap(U.uCam.value.z), dt * this.q.every, this.q.rad);
+    if (this.frame % this.q.every === 0 || this.force) this.field.update(this.world.wrap(U.uCam.value.x), this.world.wrap(U.uCam.value.z), dt * this.q.every, this.q.rad, true, !this.q.lowq);
     this.r.setRenderTarget(this.post.scene); this.r.setClearColor(0x000000, 1); this.r.clear(true, true, false); this.r.render(this.scene, c);
     this.post.render(dt, null);
   }
