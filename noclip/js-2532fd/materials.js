@@ -283,19 +283,19 @@ const PANEL_V = `
 precision highp float; precision highp sampler2D;
 in vec3 position; in vec2 uv; in vec4 aL; // xz Mitte, Ausrichtung, Index
 uniform mat4 viewMatrix,projectionMatrix; uniform float uS,uH,uNL; uniform vec3 uCam; uniform vec2 uLHalf; uniform sampler2D uLights; uniform float uDrop;
-out vec2 vUv; out vec3 vP; flat out float vI; flat out float vId;
+out vec2 vUv; out vec3 vP; flat out float vI; flat out float vId; flat out float vG;
 void main(){
-  ivec2 c=ivec2(int(aL.w)%int(uNL),int(aL.w)/int(uNL)); vI=texelFetch(uLights,c,0).r; vId=aL.w;
+  ivec2 c=ivec2(int(aL.w)%int(uNL),int(aL.w)/int(uNL)); vec4 tl=texelFetch(uLights,c,0); vI=tl.r; vG=step(.1,fract(tl.g)); vId=aL.w;
   vec2 hf=aL.z>.5?uLHalf.xy:uLHalf.yx; vec2 o=position.xz*2.*hf; vec2 w=aL.xy; w+=uS*floor((uCam.xz-w)/uS+.5);
   vP=vec3(w.x+o.x,uH-uDrop,w.y+o.y); vUv=(aL.z>.5?position.xz:position.zx)*2.; gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.);
 }`;
 const PANEL_F = `
 ${COMMON}
 ${SHADE}
-in vec2 vUv; in vec3 vP; flat in float vI; flat in float vId; out vec4 outC;
+in vec2 vUv; in vec3 vP; flat in float vI; flat in float vId; flat in float vG; out vec4 outC;
 uniform float uKind; uniform vec3 uPanelCol;
 void main(){
-  vec3 V=normalize(uCam-vP); vec2 p=vUv; float I=vI;
+  vec3 pc=mix(uPanelCol,vec3(.10,1.05,.34),vG); vec3 V=normalize(uCam-vP); vec2 p=vUv; float I=vI;
   float e=volE(vP-vec3(0.,.1,0.),vec3(0.,-1.,0.),vec2(0.)); vec3 col;
   if(uKind<.5){ // Prismenscheibe mit zwei Röhren dahinter
     float frame=step(.90,abs(p.x))+step(.955,abs(p.y));
@@ -305,10 +305,10 @@ void main(){
     float weak=step(.86,h); // eine Röhre schwach
     float g=(.62+.62*t1+.62*t2*(1.-.75*weak))*mix(.55,1.,ends);
     vec2 pr=fract(vec2(p.x*16.,p.y*32.))-.5; float d=abs(pr.x)+abs(pr.y); g*=.88+.24*smoothstep(.7,.1,d);
-    col=uPanelCol*g*I*uPanelL; col+=eCol(e)*.35*(.8+.2*smoothstep(.7,.1,d));
+    col=pc*g*I*uPanelL; col+=eCol(e)*.35*(.8+.2*smoothstep(.7,.1,d));
     // glimmende Röhrenenden bei schwachem Strom
     float low=smoothstep(.30,.02,I)*step(.004,I); col+=vec3(1.,.42,.12)*low*(t1+t2)*smoothstep(.55,.95,abs(p.y))*1.2;
-    if(frame>.5) col=eCol(e)*.22+uPanelCol*I*.35;
+    if(frame>.5) col=eCol(e)*.22+pc*I*.35;
   } else if(uKind<1.5){ // nackte Röhre in Wanne
     float t=exp(-pow(p.x/.30,2.)); float ends=smoothstep(1.,.93,abs(p.y)); col=uPanelCol*(t*1.6+.18)*ends*I*uPanelL+eCol(e)*.18;
   } else { // rundes Oberlicht

@@ -54,7 +54,7 @@ function attempt(sd, seed) {
   // ---------- Leuchten ----------
   const got = new Set(), lamp = (x, z, o) => { const s = 3 * C, i = Math.floor(x / s) % w.NL, k = Math.floor(z / s) % w.NL, idx = k * w.NL + i; if (got.has(idx)) return null; got.add(idx); const l = { i, k, idx, x, z, ox: x / s - Math.floor(x / s), oz: z / s - Math.floor(z / s), rot: 0, mode: 'ok', base: r.range(.85, 1.05), I: 0, ph: r() * 100, on: 1, ...o }; w.lights.push(l); return l; };
   const mode = () => { const p = r(); return p < .24 ? 'dead' : p < .37 ? 'flick' : p < .47 ? 'dim' : 'ok'; };
-  for (const n of w.nodes) { lamp(n.x, n.z, { zone: 'maze', mode: n === start || n === end ? 'ok' : mode() }); }
+  for (const n of w.nodes) { const o = n === start ? 1.35 : 0; /* am Start ist in der Mitte der Schacht */ lamp(w.wrap(n.x + o), w.wrap(n.z + o), { zone: 'maze', mode: n === start || n === end ? 'ok' : mode() }); }
   for (const L of links) { const hz = L.d < 2, a = Math.min(L.A.a, L.B.a) * Q, b = Math.min(L.A.b, L.B.b) * Q, [x, z] = hz ? pos(a + 4, b + 1) : pos(a + 1, b + 4); lamp(x, z, { zone: 'maze', mode: L.gate !== undefined ? 'ok' : mode() }); }
   lamp(PH.x, PH.z, { zone: 'phone', mode: 'ok' }); lamp(SL.x, SL.z, { zone: 'schleuse', mode: 'ok', base: .55 });
   for (const l of w.lights) { l.m0 = l.mode; l.b0 = l.base; if (l.mode === 'dead') l.base = 0; if (l.mode === 'dim') l.base *= .4; }

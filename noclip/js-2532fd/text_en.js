@@ -55,7 +55,7 @@ export const KEYS_T = [
   ['ZOOM', 'Camera zoom'], ['CALL', 'Whistle (multiplayer): your friends hear and see where you are'], ['BEHIND', 'Look over your shoulder while running'], ['BOOK', 'Notebook with goal, code, map and notes'],
 ];
 export const TODE = {
-  aufzug: 'The light runs toward the elevator. You won\'t get tired. Once inside, slam the door.',
+  aufzug: 'Green lamps, signs and arrows lead to the elevator. You won\'t get tired. Once inside, slam the door.',
   gesehen: 'It saw you get into the locker. Shake it off first.', atem: 'It heard you breathing. Hold your breath in the locker when it is close.',
   luft: 'You ran out of breath. Run in short bursts, close doors, turn corners.', licht: 'Your flashlight gave you away. It sees worse in the dark.',
   jagd: 'Running is not enough. Close doors, get around a corner, into a locker.', tunnel: 'Jump over the beds, slide under everything else, slam the doors.',
