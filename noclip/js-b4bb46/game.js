@@ -275,10 +275,11 @@ export class Game {
   }
   // Gestorben, während Freunde weiterspielen: kurz schwarz, dann wach bei ihnen. Albtraum: zuschauen, und erst wenn es alle erwischt, ist das Band voll
   *koopTod(koop) {
-    const g = this, p = this.player, mp = this.mp, A = this.audio; if (mp.fehltE) return; if (this.level.id === 0) this.flg = { ...this.flg, tode0: (this.flg?.tode0 || 0) + 1 }; this.level.diver?.los?.(); p.grab = false; this.hudBlock = false;
-    if (this.diff.perma) { mp.st = 1; yield .6; if (!mp.leben.length) { mp.sende('voll', 0); this.bandVoll(); return; } if (!(yield* mp.zuschauen(25))) { if (this.state === 'end') return; mp.sende('voll', 0); this.bandVoll(); return; } this.blackV = 1; yield .2; }
+    const g = this, p = this.player, mp = this.mp, A = this.audio; if (mp.fehltE) return; const LV = this.level, VR = LV.id === 0 && LV.stage >= 4 ? LV.vr : null, art = VR?.tod(); if (this.level.id === 0) this.flg = { ...this.flg, tode0: (this.flg?.tode0 || 0) + 1 }; this.level.diver?.los?.(); p.grab = false; this.hudBlock = false;
+    if (this.diff.perma) { mp.st = 1; yield .6; if (!mp.leben.length) { mp.sende('voll', 0); this.bandVoll(); return; } if (!(yield* mp.zuschauen(art === 'raus' ? 1e9 : 25))) { if (this.state === 'end') return; mp.sende('voll', 0); this.bandVoll(); return; } this.blackV = 1; yield .2; }
+    else if (art === 'raus') { mp.st = 2; yield .4; if (yield* mp.zuschauen(1e9, () => VR.nochWer())) return; VR.neustart(); this.blackV = 1; } // alle draußen: Der letzte Run fängt für alle neu an
     this.tries++; this.mercy = (this.mercy || 0) + 1; const W = this.whys = this.whys || new Set(), neu = TODE[this.why] && !W.has(this.why); W.add(this.why); this.osdMode = 'play'; this.ui.title(txt('Versuch {0}', this.tries), neu ? TODE[this.why] : VERSUCH[(this.tries - 2) % VERSUCH.length]); A.play('rewind', { vol: .7 }); yield neu ? 3.2 : 2; this.ui.title('', '', false); this.osdMode = 'rec'; mp.st = 0;
-    const gleich = this.level.zn === this.zn0; /* sonst haben die anderen das Level schon zurückgesetzt */ if (!(koop && gleich && mp.hilfe() && mp.beiFreund())) { this.endFlows(); if (gleich && !mp.leben.length) this.verlust(); this.level.respawn(); } else { p.sanity = Math.max(60, p.sanity); p.bat = Math.max(35, p.bat); this.god = true; this.run((function* () { yield 6.5; if (!g.level.fin?.shut || g.level.stage > 1) g.god = false; })()); if (this.level.sm) this.level.sm.clear(); }
+    const gleich = this.level.zn === this.zn0; /* sonst haben die anderen das Level schon zurückgesetzt */ if (!(koop && gleich && mp.hilfe() && mp.beiFreund())) { this.endFlows(); if (gleich && !mp.leben.length) this.verlust(); this.level.respawn(false, art === 'nah'); } else { p.sanity = Math.max(60, p.sanity); p.bat = Math.max(35, p.bat); this.god = true; this.run((function* () { yield 6.5; if (!g.level.fin?.shut || g.level.stage > 1) g.god = false; })()); if (this.level.sm) this.level.sm.clear(); }
     this.ambience(); this.state = 'cut'; this.run(this.wake(2.6));
   }
   bandVoll() { if (this.state === 'end') return; this.co = []; this.camOv = null; this.mp.st = 0; if (this.mp.host) { this.save.mrun = null; this.store(); } this.blackV = 1;
@@ -302,9 +303,10 @@ export class Game {
       const o = l.idx * 4, d = w.dist(c.x, c.z, l.x, l.z); if (d > 36) { const I = l.base * l.on * (l.mode === 'dead' ? 0 : 1); if (D[o] !== I) { D[o] = I; D[o + 1] = l.rot; D[o + 2] = l.ox ?? .5; D[o + 3] = l.oz ?? .5; l.I = I; } continue; }
       let I = l.base * l.on; const n = Math.sin(t * 13.1 + l.ph) * Math.sin(t * 7.3 + l.ph * 2.1) * Math.sin(t * 23.7 + l.ph * 3.3);
       if (l.mode === 'flick') { const s = Math.sin(t * .43 + l.ph) + Math.sin(t * .71 + l.ph * 1.7); const q = s > .3 ? (n > .12 ? .12 : 1) : s < -1.35 ? .04 : (n > .42 ? .35 : 1); I *= 1 - (1 - q) * amt; if (d < nfd && I > 0) { nfd = d; nf = l; } } else if (l.mode === 'dim') I *= .85 + .15 * Math.sin(t * 2.1 + l.ph);
-      if (l.run !== undefined) I *= 1 + (.04 + 2 * Math.pow(.5 + .5 * Math.cos((l.run - t * 10) * .4833), 2) - 1) * (.35 + .65 * amt); // Lauflicht im letzten Run
+      if (l.run !== undefined) I *= this.level.hell || 1;
+      else if (l.irr) { const z = Math.sin(Math.floor((t + l.ph * 3) / 2.4) * 12.9898 + l.ph * 78.2) * 43758.5, f = z - Math.floor(z); I *= f < .3 ? 0 : f < .6 ? 1 : 1 - (n > .05 ? .92 : 0) * amt; } // Irrlicht im letzten Run: mal aus, mal an, mal flackernd
       if (l.off > 0) { l.off -= dt; I = 0; } if (l.warm > 0) { l.warm -= dt; I *= n > 0 ? .15 : .8; }
-      if (hot && I > 0) { const q = 1 - w.dist(h.x, h.z, l.x, l.z) / 8.5; if (q > 0) { const r = Math.sin(Math.floor(t * 22) * 12.9898 + l.ph * 78.2) * 43758.5; const f = r - Math.floor(r); if (f < q * .8) I *= 1 - (1 - f * .4) * amt; } }
+      if (hot && I > 0) { const q = 1 - w.dist(h.x, h.z, l.x, l.z) / 8.5; if (q > 0) { const r = Math.sin(Math.floor(t * 22) * 12.9898 + l.ph * 78.2) * 43758.5; const f = r - Math.floor(r); if (f < q * .8) I *= 1 - (1 - f * .4) * amt * (l.run === undefined ? 1 : .4); } }
       for (const b of this.bursts) { const q = 1 - w.dist(b.x, b.z, l.x, l.z) / b.r; if (q > 0) { const r = Math.sin(Math.floor(t * 26) * 12.9898 + l.ph * 78.2) * 43758.5, f = r - Math.floor(r); if (b.off || f < .62) I *= b.off ? 0 : 1 - (1 - f * .3) * amt; } }
       l.I += (I - l.I) * Math.min(1, dt * (I < l.I ? 45 : 60)); D[o] = l.I; D[o + 1] = l.rot; D[o + 2] = l.ox ?? .5; D[o + 3] = l.oz ?? .5; if (l.I > .3 && d < nld) { nld = d; nl = l; }
     }

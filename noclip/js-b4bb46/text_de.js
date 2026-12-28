@@ -57,7 +57,7 @@ export const KEYS_T = [
 ];
 // Tafel nach dem Tod: beim ersten Mal je Ursache ein Rat, danach die allgemeinen Sätze
 export const TODE = {
-  aufzug: 'Das Licht läuft in Richtung Aufzug. Du wirst nicht müde. Drinnen sofort die Tür zu.',
+  aufzug: 'Lampen, die ruhig brennen, führen zum Aufzug. Blinkende führen in die Irre. Du wirst nicht müde. Drinnen sofort die Tür zu.',
   gesehen: 'Es hat gesehen, wie du in den Spind bist. Häng es vorher ab.', atem: 'Es hat dich atmen gehört. Im Spind die Luft anhalten, wenn es nah ist.',
   luft: 'Dir ist die Luft ausgegangen. Kurz rennen, Türen zumachen, Haken schlagen.', licht: 'Deine Lampe hat dich verraten. Im Dunkeln sieht es dich schlechter.',
   jagd: 'Rennen allein reicht nicht. Türen zu, um die Ecke, in einen Spind.', tunnel: 'Über die Betten springen, unter allem anderen durchrutschen, Türen zuschlagen.',
